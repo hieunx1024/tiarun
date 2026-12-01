@@ -279,11 +279,8 @@ impl LauncherEngine {
         if is_image && canonical.exists() {
             // On Linux (Wayland / X11), native clipboard tools like wl-copy and xclip
             // keep the image alive persistently in the desktop clipboard.
-            // Arboard on Linux drops its X11 window almost immediately when dropped,
-            // and has no native Wayland clipboard support.
             #[cfg(all(unix, not(target_os = "macos")))]
             {
-                use std::io::Write;
                 let png_bytes: Option<Vec<u8>> = if ext == "png" {
                     fs::read(&canonical).ok()
                 } else if let Ok(img) = image::open(&canonical) {
@@ -298,42 +295,18 @@ impl LauncherEngine {
                 };
 
                 if let Some(bytes) = png_bytes {
-                    let mut copied = false;
-                    // 1. Wayland wl-copy
-                    if let Ok(mut child) = Command::new("wl-copy")
-                        .args(&["-t", "image/png"])
-                        .stdin(std::process::Stdio::piped())
-                        .spawn()
+                    if crate::clipboard::should_use_wl_copy()
+                        && crate::clipboard::write_bytes_to_command("wl-copy", &["-t", "image/png"], &bytes)
                     {
-                        if let Some(mut stdin) = child.stdin.take() {
-                            let _ = stdin.write_all(&bytes);
-                        }
-                        if let Ok(status) = child.wait() {
-                            if status.success() {
-                                copied = true;
-                            }
-                        }
+                        return;
                     }
-
-                    // 2. X11 xclip fallback
-                    if !copied {
-                        if let Ok(mut child) = Command::new("xclip")
-                            .args(&["-selection", "clipboard", "-t", "image/png"])
-                            .stdin(std::process::Stdio::piped())
-                            .spawn()
-                        {
-                            if let Some(mut stdin) = child.stdin.take() {
-                                let _ = stdin.write_all(&bytes);
-                            }
-                            if let Ok(status) = child.wait() {
-                                if status.success() {
-                                    copied = true;
-                                }
-                            }
-                        }
-                    }
-
-                    if copied {
+                    if std::env::var_os("DISPLAY").is_some()
+                        && crate::clipboard::write_bytes_to_command(
+                            "xclip",
+                            &["-selection", "clipboard", "-t", "image/png"],
+                            &bytes,
+                        )
+                    {
                         return;
                     }
                 }
@@ -343,37 +316,71 @@ impl LauncherEngine {
             if let Ok(img) = image::open(&canonical) {
                 let rgba = img.to_rgba8();
                 let (w, h) = rgba.dimensions();
-                let img_data = arboard::ImageData {
-                    width: w as usize,
-                    height: h as usize,
-                    bytes: std::borrow::Cow::Borrowed(rgba.as_raw()),
-                };
 
-                if let Ok(mut cb) = arboard::Clipboard::new() {
-                    if cb.set_image(img_data).is_ok() {
+                #[cfg(all(unix, not(target_os = "macos")))]
+                {
+                    use arboard::SetExtLinux;
+                    if let Ok(mut cb) = arboard::Clipboard::new() {
+                        let owned_bytes = rgba.into_raw();
+                        std::thread::spawn(move || {
+                            let img_data = arboard::ImageData {
+                                width: w as usize,
+                                height: h as usize,
+                                bytes: std::borrow::Cow::Owned(owned_bytes),
+                            };
+                            let _ = cb.set().wait().image(img_data);
+                        });
                         return;
+                    }
+                }
+
+                #[cfg(not(all(unix, not(target_os = "macos"))))]
+                {
+                    let img_data = arboard::ImageData {
+                        width: w as usize,
+                        height: h as usize,
+                        bytes: std::borrow::Cow::Borrowed(rgba.as_raw()),
+                    };
+
+                    if let Ok(mut cb) = arboard::Clipboard::new() {
+                        if cb.set_image(img_data).is_ok() {
+                            return;
+                        }
                     }
                 }
             }
         }
 
-        // 2. If it's a file or directory, copy file URI on Linux Wayland so File Managers can paste file
+        // 2. If it's a file or directory, copy file URI on Linux so File Managers can paste file
         #[cfg(all(unix, not(target_os = "macos")))]
         {
-            use std::io::Write;
             let uri = format!("file://{}\r\n", canonical_str);
-            if let Ok(mut child) = Command::new("wl-copy")
-                .args(&["-t", "text/uri-list"])
-                .stdin(std::process::Stdio::piped())
-                .spawn()
+            if crate::clipboard::should_use_wl_copy()
+                && crate::clipboard::write_bytes_to_command(
+                    "wl-copy",
+                    &["-t", "text/uri-list"],
+                    uri.as_bytes(),
+                )
             {
-                if let Some(mut stdin) = child.stdin.take() {
-                    let _ = stdin.write_all(uri.as_bytes());
-                }
-                if let Ok(status) = child.wait() {
-                    if status.success() {
-                        return;
-                    }
+                return;
+            }
+            if std::env::var_os("DISPLAY").is_some()
+                && crate::clipboard::write_bytes_to_command(
+                    "xclip",
+                    &["-selection", "clipboard", "-t", "text/uri-list"],
+                    uri.as_bytes(),
+                )
+            {
+                return;
+            }
+            {
+                use arboard::SetExtLinux;
+                if let Ok(mut cb) = arboard::Clipboard::new() {
+                    let path_owned = canonical.clone();
+                    std::thread::spawn(move || {
+                        let _ = cb.set().wait().file_list(&[path_owned]);
+                    });
+                    return;
                 }
             }
         }
