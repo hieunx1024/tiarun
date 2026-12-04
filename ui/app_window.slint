@@ -15,7 +15,62 @@ export struct LauncherItemData {
     ram_text: string,
 }
 
+// One footer shortcut: `key` renders as a keycap, `label` as muted text.
+export struct ActionHint {
+    key: string,
+    label: string,
+}
+
 export { Theme }
+
+component KeyHint inherits HorizontalLayout {
+    in property <string> key;
+    in property <string> label;
+    // "↵" is drawn from the bundled SVG: Noto Sans has no U+21B5 glyph.
+    in property <image> enter_icon;
+    spacing: 5px;
+
+    VerticalLayout {
+        alignment: center;
+        Rectangle {
+            height: 18px;
+            width: Math.max(18px, key_layout.preferred-width);
+            border-radius: 4px;
+            border-width: 1px;
+            border-color: Theme.kbd_border;
+            background: Theme.kbd_bg;
+            key_layout := HorizontalLayout {
+                padding-left: 5px;
+                padding-right: 5px;
+                alignment: center;
+                if (root.key == "↵") : VerticalLayout {
+                    alignment: center;
+                    Image {
+                        source: root.enter_icon;
+                        width: 11px;
+                        height: 11px;
+                        colorize: Theme.kbd_text;
+                        image-fit: contain;
+                    }
+                }
+                if (root.key != "↵") : Text {
+                    text: root.key;
+                    font-size: 10.5px;
+                    font-weight: 600;
+                    color: Theme.kbd_text;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+
+    if (root.label != "") : Text {
+        text: root.label;
+        font-size: 11px;
+        color: Theme.text_muted;
+        vertical-alignment: center;
+    }
+}
 
 export component AppWindow inherits Window {
     forward-focus: window_focus;
@@ -26,14 +81,28 @@ export component AppWindow inherits Window {
     width: root.launcher_width;
     height: root.launcher_height;
     in-out property <bool> cfg_fixed_width: false;
+    // Shrink the results panel to fit the result count. Turned off from Rust on
+    // Windows, where resizing a borderless transparent window per keystroke risks flicker.
+    in-out property <bool> cfg_dynamic_height: true;
+    // Results panel height follows the result count (min 4 rows, capped at
+    // panel_height). Files scope / preview keep the full height so the preview
+    // pane has room and the window doesn't jump when the preview arrives.
+    // list_chrome_height mirrors search_view's layout: header + chips + hairline
+    // (+ footer), each preceded by the layout's 4px spacing.
+    property <length> list_chrome_height: Theme.panel_header_height + 4px + Theme.chips_height + 4px + 1px + 4px
+        + (root.cfg_show_status_bar ? 4px + Theme.footer_height : 0px);
+    property <int> visible_rows: Math.max(4, root.has_results ? root.items.length : 0);
+    property <length> fitted_list_height: Math.min(Theme.panel_height,
+        root.list_chrome_height + root.visible_rows * Theme.row_height + 2 * Theme.row_inset_y);
+    property <bool> wants_full_height: !root.cfg_dynamic_height || root.show_preview || root.active_scope == "files";
     property <length> content_height: root.in_settings_mode ? Theme.settings_height :
-        (root.is_showing_list ? Theme.panel_height : Theme.pill_height);
+        (root.is_showing_list ? (root.wants_full_height ? Theme.panel_height : root.fitted_list_height) : Theme.pill_height);
     property <length> panel_base_width: root.cfg_fixed_width ? Theme.panel_width :
         ((root.is_showing_list && !root.in_settings_mode) ? Theme.panel_width : Theme.pill_width);
     out property <length> launcher_width: root.panel_base_width;
     out property <length> launcher_height: root.cfg_fixed_width ? Theme.panel_height : root.content_height;
     out property <length> launcher_radius: root.is_showing_list ? Theme.panel_radius : Theme.pill_radius;
-    default-font-family: "Noto Sans";
+    default-font-family: Theme.font_family;
     default-font-size: 19px;
 
     // File Preview Panel Properties
@@ -101,35 +170,13 @@ export component AppWindow inherits Window {
     in property <image> scope_apps_icon;
     in property <image> scope_files_icon;
     in property <image> scope_windows_icon;
-    in property <string> action_hint_text: "";
-    in property <string> action_item_count: "";
+    // Type glyphs for icon-less results; order = TYPE_GLYPH_KINDS in
+    // src/icon_resolver/svg_icons.rs, looked up via glyph_index().
+    in property <[image]> type_glyphs: [];
+    in property <[ActionHint]> action_hints: [];   // left: actions for the selected item
+    in property <string> action_counter: "";       // right: "3/12"
+    in property <[ActionHint]> action_meta: [];    // right: global shortcuts
 
-    // Dynamic Theme Color Tokens (Fuzzel Theme)
-    property <color> col_card_bg: root.is_dark ? rgba(28, 28, 28, root.cfg_theme_opacity) : rgba(250, 250, 252, root.cfg_theme_opacity);
-    property <color> col_border: root.is_dark ? #2d2d2d : #e5e5ea;
-    property <color> col_text_primary: root.is_dark ? #c2c0b6 : #1d1d1f;
-    property <color> col_text_muted: root.is_dark ? #8e8e93 : #86868b;
-    property <color> col_text_placeholder: root.is_dark ? #9ca3af : #4b5563;
-    property <color> col_input_text: root.is_dark ? #faf9f5 : #1d1d1f;
-    property <color> col_selection_bg: root.is_dark ? #2d2d2d : #e5e5ea;
-    property <color> col_selection_text: root.is_dark ? #faf9f5 : #1d1d1f;
-    property <color> col_prompt: root.is_dark ? #dedcd1 : #48484a;
-    property <color> col_item_hover: root.is_dark ? #2d2d2d80 : #f2f2f780;
-    property <color> col_accent: root.is_dark ? #dedcd1 : #007aff;
-    property <color> col_item_selected_bg: root.is_dark ? #2d2d2d : #e5e5ea;
-    property <color> col_badge_bg: root.is_dark ? #2d2d2d : #e5e5ea;
-    property <color> col_badge_text: root.is_dark ? #dedcd1 : #48484a;
-    property <color> col_separator: root.is_dark ? #2d2d2d : #e5e5ea;
-    property <color> col_kbd_bg: root.is_dark ? #2d2d2d : #f2f2f7;
-    property <color> col_kbd_border: root.is_dark ? #38383a : #d1d1d6;
-    property <color> col_kbd_text: root.is_dark ? #8e8e93 : #86868b;
-    property <color> col_kbd_accent: root.is_dark ? #dedcd1 : #007aff;
-    property <color> col_settings_card_bg: root.is_dark ? #222222 : #ffffff;
-    property <color> col_settings_card_border: root.is_dark ? #2d2d2d : #e5e5ea;
-    property <color> col_settings_card_text: root.is_dark ? #faf9f5 : #1d1d1f;
-    property <color> col_btn_secondary_bg: root.is_dark ? #2d2d2d : #f2f2f7;
-    property <color> col_btn_secondary_hover: root.is_dark ? #383838 : #e5e5ea;
-    property <color> col_btn_secondary_text: root.is_dark ? #faf9f5 : #1d1d1f;
 
     callback search_text_changed(string);
     callback file_search_finished();
@@ -185,6 +232,19 @@ export component AppWindow inherits Window {
         );
     }
 
+    pure function glyph_index(kind: string) -> int {
+        if (kind == "calc") { return 1; }
+        if (kind == "dir") { return 2; }
+        if (kind == "clip") { return 3; }
+        if (kind == "win") { return 4; }
+        if (kind == "sys") { return 5; }
+        if (kind == "theme") { return 6; }
+        if (kind == "shell") { return 7; }
+        if (kind == "mode") { return 8; }
+        if (kind == "web") { return 9; }
+        return 0;
+    }
+
     // Programmatically sets the search text (shell history recall, F1 help
     // shortcut, ...) and re-runs the search, exactly as if the user had typed it.
     function set_search_text_and_search(text: string) {
@@ -195,11 +255,16 @@ export component AppWindow inherits Window {
 
     init => {
         Theme.dark = root.is_dark;
+        Theme.opacity = root.cfg_theme_opacity;
         search_input.focus();
     }
 
     changed is_dark => {
         Theme.dark = root.is_dark;
+    }
+
+    changed cfg_theme_opacity => {
+        Theme.opacity = root.cfg_theme_opacity;
     }
 
     window_focus := FocusScope {
@@ -218,8 +283,8 @@ export component AppWindow inherits Window {
             return reject;
         }
 
-    // Transparent click-outside dismiss area when collapsed on fixed-geometry window (GNOME Wayland)
-    if (!root.is_showing_list && root.cfg_fixed_width) : TouchArea {
+    // Transparent click-outside dismiss area below the card on a fixed-geometry window (GNOME Wayland)
+    if (root.cfg_fixed_width && root.content_height < root.launcher_height) : TouchArea {
         x: 0px;
         y: root.content_height;
         width: 100%;
@@ -237,10 +302,10 @@ export component AppWindow inherits Window {
         animate opacity { duration: root.is_pop_visible ? 110ms : 0ms; easing: ease-out; }
         width: 100%;
         height: root.content_height;
-        background: root.col_card_bg;
+        background: Theme.card_bg;
         border-radius: root.launcher_radius;
         border-width: 1px;
-        border-color: root.col_border;
+        border-color: Theme.window_border;
         clip: true;
 
         // =========================================================
@@ -281,7 +346,7 @@ export component AppWindow inherits Window {
                         width: 18px;
                         Image {
                             source: root.search_icon;
-                            colorize: root.col_prompt;
+                            colorize: Theme.prompt;
                             width: 18px;
                             height: 18px;
                             image-fit: contain;
@@ -290,10 +355,10 @@ export component AppWindow inherits Window {
                         }
                     }
 
-                    // 1.2 Fuzzel Prompt Chevron (❯)
-                    Text {
+                    // 1.2 Prompt chevron — only in "!" shell mode, where it means "command line"
+                    if (root.is_shell_mode) : Text {
                         text: "❯";
-                        color: root.col_prompt;
+                        color: Theme.prompt;
                         font-size: 18px;
                         font-weight: 700;
                         vertical-alignment: center;
@@ -310,9 +375,9 @@ export component AppWindow inherits Window {
                             width: 100%;
                             height: 100%;
                             text: "Search";
-                            font-size: 16px;
+                            font-size: Theme.input_font_size;
                             font-weight: 400;
-                            color: root.col_text_placeholder;
+                            color: Theme.text_placeholder;
                             vertical-alignment: center;
                             horizontal-alignment: left;
                         }
@@ -324,10 +389,10 @@ export component AppWindow inherits Window {
                             height: 100%;
                             text <=> root.search_text;
                             single-line: true;
-                            font-size: 19px;
-                            color: root.col_input_text;
-                            selection-background-color: root.col_selection_bg;
-                            selection-foreground-color: root.col_selection_text;
+                            font-size: Theme.input_font_size;
+                            color: Theme.input_text;
+                            selection-background-color: Theme.selection_bg;
+                            selection-foreground-color: Theme.selection_text;
                             vertical-alignment: center;
                             horizontal-alignment: left;
 
@@ -443,7 +508,7 @@ export component AppWindow inherits Window {
                         alignment: center;
                         Rectangle {
                             height: 20px;
-                            background: root.col_selection_bg;
+                            background: Theme.selection_bg;
                             border-radius: 4px;
                             HorizontalLayout {
                                 padding-left: 6px;
@@ -451,7 +516,7 @@ export component AppWindow inherits Window {
                                 alignment: center;
                                 Text {
                                     text: root.mode_badge_text;
-                                    color: root.col_prompt;
+                                    color: Theme.prompt;
                                     font-size: 11px;
                                     font-weight: 600;
                                     vertical-alignment: center;
@@ -468,8 +533,8 @@ export component AppWindow inherits Window {
                             height: 22px;
                             border-radius: 6px;
                             border-width: 1px;
-                            border-color: (root.search_text == "?" || help_touch.has-hover) ? root.col_prompt : root.col_kbd_border;
-                            background: (root.search_text == "?" || help_touch.has-hover) ? root.col_selection_bg : root.col_kbd_bg;
+                            border-color: (root.search_text == "?" || help_touch.has-hover) ? Theme.prompt : Theme.kbd_border;
+                            background: (root.search_text == "?" || help_touch.has-hover) ? Theme.selection_bg : Theme.kbd_bg;
                             animate background { duration: 100ms; }
 
                             help_touch := TouchArea {
@@ -489,7 +554,7 @@ export component AppWindow inherits Window {
                                 width: 100%;
                                 height: 100%;
                                 text: "F1";
-                                color: (root.search_text == "?" || help_touch.has-hover) ? root.col_selection_text : root.col_kbd_text;
+                                color: (root.search_text == "?" || help_touch.has-hover) ? Theme.selection_text : Theme.kbd_text;
                                 font-size: 10px;
                                 font-weight: 600;
                                 horizontal-alignment: center;
@@ -504,7 +569,7 @@ export component AppWindow inherits Window {
                             width: 28px;
                             height: 28px;
                             border-radius: 6px;
-                            background: settings_touch.has-hover ? root.col_selection_bg : transparent;
+                            background: settings_touch.has-hover ? Theme.selection_bg : transparent;
                             animate background { duration: 100ms; }
 
                             settings_touch := TouchArea {
@@ -518,7 +583,7 @@ export component AppWindow inherits Window {
                                 x: (parent.width - self.width) / 2;
                                 y: (parent.height - self.height) / 2;
                                 source: root.settings_icon;
-                                colorize: root.col_prompt;
+                                colorize: Theme.prompt;
                                 width: 16px;
                                 height: 16px;
                                 image-fit: contain;
@@ -563,7 +628,18 @@ export component AppWindow inherits Window {
                 }
             }
 
-            // 2. SCROLLABLE RESULTS LIST (Fuzzel Item Selection Style)
+            // Hairline separating the search header from the results
+            if (root.is_showing_list && !root.in_settings_mode) : Rectangle {
+                height: 1px;
+                Rectangle {
+                    x: Theme.row_inset_x;
+                    width: parent.width - 2 * Theme.row_inset_x;
+                    height: 1px;
+                    background: Theme.separator;
+                }
+            }
+
+            // 2. SCROLLABLE RESULTS LIST
             list_container := Rectangle {
                 visible: root.is_showing_list;
                 vertical-stretch: 1;
@@ -594,13 +670,13 @@ export component AppWindow inherits Window {
                                 text: root.empty_state_title;
                                 font-size: 14px;
                                 font-weight: 600;
-                                color: root.col_text_primary;
+                                color: Theme.text_primary;
                                 horizontal-alignment: center;
                             }
                             Text {
                                 text: root.empty_state_subtitle;
                                 font-size: 12px;
-                                color: root.col_text_muted;
+                                color: Theme.text_muted;
                                 horizontal-alignment: center;
                             }
                         }
@@ -611,16 +687,37 @@ export component AppWindow inherits Window {
                         visible: root.has_results;
                         horizontal-stretch: 1;
                         viewport-y <=> root.scroll_viewport_y;
-                        viewport-height: Math.max(self.height, root.items.length * 44px);
+                        viewport-height: Math.max(self.height, root.items.length * Theme.row_height);
+
+                        // One shared, inset, rounded highlight that slides to the selected
+                        // row (a single animated element instead of per-row backgrounds).
+                        selection_highlight := Rectangle {
+                            visible: root.selected_index >= 0 && root.selected_index < root.items.length;
+                            x: Theme.row_inset_x;
+                            y: root.selected_index * Theme.row_height + Theme.row_inset_y;
+                            width: parent.width - 2 * Theme.row_inset_x;
+                            height: Theme.row_height - 2 * Theme.row_inset_y;
+                            border-radius: Theme.row_radius;
+                            background: Theme.selection_bg;
+                            animate y { duration: Theme.anim_selection; easing: ease-out; }
+                        }
 
                         VerticalLayout {
                             spacing: 0px;
                             alignment: start;
 
                             for item[index] in root.items : item_row := Rectangle {
-                                height: 44px;
-                                background: (index == root.selected_index) ? root.col_selection_bg : (item_touch.has-hover ? root.col_item_hover : transparent);
-                                border-radius: 0px;
+                                height: Theme.row_height;
+
+                                // Hover tint, same inset shape as the selection highlight
+                                if (item_touch.has-hover && index != root.selected_index) : Rectangle {
+                                    x: Theme.row_inset_x;
+                                    y: Theme.row_inset_y;
+                                    width: parent.width - 2 * Theme.row_inset_x;
+                                    height: parent.height - 2 * Theme.row_inset_y;
+                                    border-radius: Theme.row_radius;
+                                    background: Theme.item_hover;
+                                }
 
                                 item_touch := TouchArea {
                                     clicked => {
@@ -654,44 +751,43 @@ export component AppWindow inherits Window {
                                                 vertical-alignment: center;
                                             }
 
-                                            // Fallback text/glyph icon
+                                            // Fallback: tinted tile with a type glyph (SVG, rasterized once)
                                             if (!root.cfg_show_icons || !item.has_icon) : Rectangle {
-                                                width: 30px;
-                                                height: 30px;
-                                                border-radius: 6px;
-                                                background: root.col_badge_bg;
+                                                width: 32px;
+                                                height: 32px;
+                                                border-radius: 8px;
+                                                background: Theme.type_tint(item.item_type).with-alpha(0.16);
 
-                                                Text {
-                                                    width: 100%;
-                                                    height: 100%;
-                                                    text: (item.item_type == "calc") ? "=" : ((item.item_type == "dir") ? "/" : ((item.item_type == "clip") ? "≡" : ((item.item_type == "win") ? "□" : ((item.item_type == "sys") ? "⚙" : ((item.item_type == "theme") ? "◐" : ((item.item_type == "shell") ? "❯" : ((item.item_type == "mode") ? "@" : ((item.item_type == "web") ? "↗" : "◆"))))))));
-                                                    color: root.col_badge_text;
-                                                    font-size: 15px;
-                                                    font-weight: 700;
-                                                    horizontal-alignment: center;
-                                                    vertical-alignment: center;
+                                                Image {
+                                                    x: (parent.width - self.width) / 2;
+                                                    y: (parent.height - self.height) / 2;
+                                                    width: 18px;
+                                                    height: 18px;
+                                                    source: root.type_glyphs[root.glyph_index(item.item_type)];
+                                                    colorize: Theme.type_tint(item.item_type);
+                                                    image-fit: contain;
                                                 }
                                             }
                                         }
                                     }
 
-                                    // Item Name Title (Fuzzel Noto Sans 19px) and Subtitle
+                                    // Item title + optional subtitle (fixed sizes so every row has the same rhythm)
                                     VerticalLayout {
                                         horizontal-stretch: 1;
                                         alignment: center;
                                         spacing: 1px;
                                         Text {
                                             text: item.name;
-                                            color: (index == root.selected_index) ? root.col_selection_text : root.col_text_primary;
-                                            font-weight: (index == root.selected_index) ? 600 : 500;
-                                            font-size: item.subtitle != "" ? 15px : 19px;
+                                            color: (index == root.selected_index) ? Theme.selection_text : Theme.text_primary;
+                                            font-weight: 500;
+                                            font-size: Theme.row_title_size;
                                             overflow: elide;
                                             vertical-alignment: center;
                                         }
                                         if (item.subtitle != "") : Text {
                                             text: item.subtitle;
-                                            color: (index == root.selected_index) ? root.col_selection_text : root.col_text_muted;
-                                            font-size: 11px;
+                                            color: Theme.text_muted;
+                                            font-size: Theme.row_subtitle_size;
                                             overflow: elide;
                                             vertical-alignment: center;
                                         }
@@ -707,16 +803,16 @@ export component AppWindow inherits Window {
                                             if (item.cpu_text != "") : Rectangle {
                                                 height: 22px;
                                                 border-radius: 5px;
-                                                background: (index == root.selected_index) ? root.col_card_bg : root.col_badge_bg;
+                                                background: (index == root.selected_index) ? Theme.card_bg : Theme.badge_bg;
                                                 border-width: 1px;
-                                                border-color: root.col_border;
+                                                border-color: Theme.border;
                                                 HorizontalLayout {
                                                     padding-left: 8px;
                                                     padding-right: 8px;
                                                     alignment: center;
                                                     Text {
                                                         text: item.cpu_text;
-                                                        color: (index == root.selected_index) ? root.col_selection_text : root.col_text_primary;
+                                                        color: (index == root.selected_index) ? Theme.selection_text : Theme.text_primary;
                                                         font-size: 11px;
                                                         font-weight: 600;
                                                         vertical-alignment: center;
@@ -727,16 +823,16 @@ export component AppWindow inherits Window {
                                             if (item.ram_text != "") : Rectangle {
                                                 height: 22px;
                                                 border-radius: 5px;
-                                                background: (index == root.selected_index) ? root.col_card_bg : root.col_badge_bg;
+                                                background: (index == root.selected_index) ? Theme.card_bg : Theme.badge_bg;
                                                 border-width: 1px;
-                                                border-color: root.col_border;
+                                                border-color: Theme.border;
                                                 HorizontalLayout {
                                                     padding-left: 8px;
                                                     padding-right: 8px;
                                                     alignment: center;
                                                     Text {
                                                         text: item.ram_text;
-                                                        color: (index == root.selected_index) ? root.col_selection_text : root.col_text_primary;
+                                                        color: (index == root.selected_index) ? Theme.selection_text : Theme.text_primary;
                                                         font-size: 11px;
                                                         font-weight: 600;
                                                         vertical-alignment: center;
@@ -753,7 +849,7 @@ export component AppWindow inherits Window {
                     // 2.3 Divider between results and preview
                     if (root.show_preview && root.has_results) : Rectangle {
                         width: 1px;
-                        background: root.col_border;
+                        background: Theme.border;
                     }
 
                     // 2.4 Preview Panel (Classic / Fuzzel Theme)
@@ -767,26 +863,21 @@ export component AppWindow inherits Window {
                         preview_file_modified: root.preview_file_modified;
                         preview_file_location: root.preview_file_location;
                         preview_image: root.preview_image;
-                        col_card_bg: root.col_card_bg;
-                        col_border: root.col_border;
-                        col_text_primary: root.col_text_primary;
-                        col_text_muted: root.col_text_muted;
-                        col_prompt: root.col_prompt;
                     }
                 }
             }
 
-            // Action Footer Bar in Classic Mode
+            // Action Footer Bar: shortcuts as keycaps
             if (root.is_showing_list && root.cfg_show_status_bar && !root.in_settings_mode) : Rectangle {
-                height: 28px;
+                height: Theme.footer_height;
                 background: transparent;
 
                 Rectangle {
-                    x: 20px;
+                    x: Theme.row_inset_x;
                     y: 0px;
-                    width: parent.width - 40px;
+                    width: parent.width - 2 * Theme.row_inset_x;
                     height: 1px;
-                    background: root.col_border;
+                    background: Theme.separator;
                 }
 
                 HorizontalLayout {
@@ -794,20 +885,32 @@ export component AppWindow inherits Window {
                     height: 100%;
                     padding-left: 20px;
                     padding-right: 20px;
-                    alignment: space-between;
+                    spacing: 16px;
 
-                    Text {
-                        text: root.action_hint_text;
-                        font-size: 11px;
-                        color: root.col_text_muted;
-                        vertical-alignment: center;
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 14px;
+                        for hint in root.action_hints : KeyHint {
+                            key: hint.key;
+                            label: hint.label;
+                            enter_icon: root.enter_icon;
+                        }
                     }
 
-                    Text {
-                        text: root.action_item_count;
-                        font-size: 11px;
-                        color: root.col_text_muted;
-                        vertical-alignment: center;
+                    HorizontalLayout {
+                        alignment: end;
+                        spacing: 14px;
+                        if (root.action_counter != "") : Text {
+                            text: root.action_counter;
+                            font-size: 11px;
+                            color: Theme.text_muted;
+                            vertical-alignment: center;
+                        }
+                        for hint in root.action_meta : KeyHint {
+                            key: hint.key;
+                            label: hint.label;
+                            enter_icon: root.enter_icon;
+                        }
                     }
                 }
             }
@@ -831,18 +934,6 @@ export component AppWindow inherits Window {
             cfg_theme_mode <=> root.cfg_theme_mode;
             cfg_theme_opacity <=> root.cfg_theme_opacity;
             settings_status: root.settings_status;
-            col_prompt: root.col_prompt;
-            col_text_primary: root.col_text_primary;
-            col_text_muted: root.col_text_muted;
-            col_btn_secondary_hover: root.col_btn_secondary_hover;
-            col_btn_secondary_bg: root.col_btn_secondary_bg;
-            col_btn_secondary_text: root.col_btn_secondary_text;
-            col_settings_card_bg: root.col_settings_card_bg;
-            col_settings_card_border: root.col_settings_card_border;
-            col_settings_card_text: root.col_settings_card_text;
-            col_separator: root.col_separator;
-            col_kbd_accent: root.col_kbd_accent;
-            col_kbd_bg: root.col_kbd_bg;
             auto_save_settings => { root.auto_save_settings(); }
             close_settings => { root.close_settings(); }
             start_window_drag => { root.start_window_drag(); }

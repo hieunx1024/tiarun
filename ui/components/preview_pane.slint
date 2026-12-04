@@ -17,14 +17,9 @@ export component PreviewPane inherits Rectangle {
     in property <string> preview_file_location: "";
     in property <image> preview_image;
 
-    in property <color> col_card_bg;
-    in property <color> col_border;
-    in property <color> col_text_primary;
-    in property <color> col_text_muted;
-    in property <color> col_prompt;
 
     width: Theme.preview_pane_width;
-    background: root.col_card_bg;
+    background: Theme.card_bg;
     clip: true;
 
     VerticalLayout {
@@ -36,20 +31,20 @@ export component PreviewPane inherits Rectangle {
             text: root.preview_title;
             font-size: 16px;
             font-weight: 700;
-            color: root.col_text_primary;
+            color: Theme.text_primary;
             overflow: elide;
         }
 
         if (root.preview_file_location != "") : Text {
             text: root.preview_file_location;
             font-size: 12px;
-            color: root.col_text_muted;
+            color: Theme.text_muted;
             overflow: elide;
         }
 
         Rectangle {
             height: 1px;
-            background: root.col_border;
+            background: Theme.border;
         }
 
         // 1. Image Preview
@@ -58,7 +53,7 @@ export component PreviewPane inherits Rectangle {
             background: rgba(0, 0, 0, 0.2);
             border-radius: 6px;
             border-width: 1px;
-            border-color: root.col_border;
+            border-color: Theme.border;
             clip: true;
             VerticalLayout {
                 alignment: center;
@@ -80,7 +75,7 @@ export component PreviewPane inherits Rectangle {
             background: rgba(0, 0, 0, 0.25);
             border-radius: 6px;
             border-width: 1px;
-            border-color: root.col_border;
+            border-color: Theme.border;
             clip: true;
 
             VerticalLayout {
@@ -100,10 +95,10 @@ export component PreviewPane inherits Rectangle {
                             padding-bottom: 3px;
                             Text {
                                 text: root.preview_lang;
-                                font-family: "monospace";
+                                font-family: Theme.font_mono;
                                 font-size: 11px;
                                 font-weight: 700;
-                                color: root.col_prompt;
+                                color: Theme.prompt;
                             }
                         }
                     }
@@ -137,9 +132,9 @@ export component PreviewPane inherits Rectangle {
 
                                 Text {
                                     text: entry.name;
-                                    font-family: "monospace";
+                                    font-family: Theme.font_mono;
                                     font-size: 13px;
-                                    color: entry.has_icon ? root.col_text_primary : root.col_text_muted;
+                                    color: entry.has_icon ? Theme.text_primary : Theme.text_muted;
                                     vertical-alignment: center;
                                     overflow: elide;
                                 }
@@ -148,9 +143,9 @@ export component PreviewPane inherits Rectangle {
 
                         if (root.preview_dir_items.length == 0) : Text {
                             text: root.preview_text;
-                            font-family: "monospace";
+                            font-family: Theme.font_mono;
                             font-size: 13.5px;
-                            color: root.col_text_primary;
+                            color: Theme.text_primary;
                             wrap: word-wrap;
                             horizontal-alignment: left;
                         }
@@ -165,7 +160,7 @@ export component PreviewPane inherits Rectangle {
             background: rgba(0, 0, 0, 0.15);
             border-radius: 6px;
             border-width: 1px;
-            border-color: root.col_border;
+            border-color: Theme.border;
 
             VerticalLayout {
                 alignment: center;
@@ -176,13 +171,13 @@ export component PreviewPane inherits Rectangle {
                     text: root.preview_lang != "" ? root.preview_lang : "FILE";
                     font-size: 18px;
                     font-weight: 700;
-                    color: root.col_prompt;
+                    color: Theme.prompt;
                     horizontal-alignment: center;
                 }
                 Text {
                     text: root.preview_file_size;
                     font-size: 13px;
-                    color: root.col_text_muted;
+                    color: Theme.text_muted;
                     horizontal-alignment: center;
                 }
             }
@@ -190,7 +185,7 @@ export component PreviewPane inherits Rectangle {
 
         Rectangle {
             height: 1px;
-            background: root.col_border;
+            background: Theme.border;
         }
 
         // Bottom info bar
@@ -200,12 +195,12 @@ export component PreviewPane inherits Rectangle {
                 text: root.preview_file_size;
                 font-size: 12px;
                 font-weight: 600;
-                color: root.col_prompt;
+                color: Theme.prompt;
             }
             Text {
                 text: root.preview_file_modified;
                 font-size: 12px;
-                color: root.col_text_muted;
+                color: Theme.text_muted;
             }
         }
     }

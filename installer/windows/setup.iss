@@ -1,6 +1,6 @@
 ; Inno Setup Script for TiaRun
 #define MyAppName "TiaRun"
-#define MyAppVersion "1.2.4"
+#define MyAppVersion "1.3.0"
 #define MyAppPublisher "Hieu Nguyen"
 #define MyAppURL "https://tiarun.vercel.app"
 #define MyAppExeName "tiarun.exe"

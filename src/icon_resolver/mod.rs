@@ -136,6 +136,15 @@ impl IconResolver {
         Self::rasterize_svg_bytes(SVG_SCOPE_WINDOWS.as_bytes(), 48).unwrap_or_default()
     }
 
+    /// Type glyphs for icon-less results, in `TYPE_GLYPH_KINDS` order
+    /// (rasterized once at startup; the UI tints them per type).
+    pub fn get_type_glyphs(&self) -> Vec<slint::Image> {
+        svg_icons::TYPE_GLYPH_KINDS
+            .iter()
+            .map(|kind| Self::rasterize_svg_bytes(svg_icons::type_glyph_svg(kind).as_bytes(), 40).unwrap_or_default())
+            .collect()
+    }
+
     pub fn rasterize_svg_bytes(svg_data: &[u8], size_px: u32) -> Option<slint::Image> {
         svg_icons::rasterize_svg_bytes(svg_data, size_px)
     }

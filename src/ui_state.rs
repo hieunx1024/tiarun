@@ -6,7 +6,7 @@ use slint::ComponentHandle;
 use tiarun::config::Config;
 use tiarun::icon_resolver::IconResolver;
 use tiarun::launcher::{self, LauncherEngine, LauncherItem};
-use tiarun::{AppWindow, LauncherItemData};
+use tiarun::{ActionHint, AppWindow, LauncherItemData};
 
 use crate::platform::resize_window_for_state;
 
@@ -24,6 +24,7 @@ pub(crate) fn populate_ui_icons(ui: &AppWindow, icon_resolver: &IconResolver) {
     ui.set_scope_apps_icon(icon_resolver.get_scope_apps_icon());
     ui.set_scope_files_icon(icon_resolver.get_scope_files_icon());
     ui.set_scope_windows_icon(icon_resolver.get_scope_windows_icon());
+    ui.set_type_glyphs(std::rc::Rc::new(slint::VecModel::from(icon_resolver.get_type_glyphs())).into());
 }
 
 pub(crate) fn apply_settings_to_ui(ui: &AppWindow, cfg: &Config) {
@@ -74,6 +75,19 @@ pub(crate) fn format_action_hints(
     (hint, count_str)
 }
 
+/// Splits a "key label  •  key label" hint string into footer keycaps.
+/// The key is everything before the first space ("Ctrl+C", "↵", "@").
+pub(crate) fn parse_hint_segments<'a>(segments: impl Iterator<Item = &'a str>) -> Vec<ActionHint> {
+    segments
+        .map(str::trim)
+        .filter(|seg| !seg.is_empty())
+        .map(|seg| {
+            let (key, label) = seg.split_once(' ').unwrap_or((seg, ""));
+            ActionHint { key: key.into(), label: label.trim().into() }
+        })
+        .collect()
+}
+
 pub(crate) fn update_action_hints(
     ui: &AppWindow,
     selected_item: Option<&launcher::LauncherItem>,
@@ -81,9 +95,15 @@ pub(crate) fn update_action_hints(
     selected_idx: usize,
 ) {
     let (hint, count_str) = format_action_hints(selected_item, total_count, selected_idx);
-    ui.set_action_hint_text(hint.into());
-    ui.set_action_item_count(count_str.into());
+    let mut meta = count_str.split(HINT_SEPARATOR);
+    // With results, the first right-hand segment is the "n/total" counter.
+    let counter = if total_count > 0 { meta.next().unwrap_or("") } else { "" };
+    ui.set_action_hints(std::rc::Rc::new(slint::VecModel::from(parse_hint_segments(hint.split(HINT_SEPARATOR)))).into());
+    ui.set_action_counter(counter.into());
+    ui.set_action_meta(std::rc::Rc::new(slint::VecModel::from(parse_hint_segments(meta))).into());
 }
+
+const HINT_SEPARATOR: &str = "  •  ";
 
 pub(crate) fn effective_search_query(ui: &AppWindow, engine: &LauncherEngine, query: &str) -> String {
     let trimmed = query.trim();
@@ -456,6 +476,8 @@ pub(crate) fn render_search_results(
     ui.set_items(model.into());
 
     update_action_hints(ui, current_items.first(), current_items.len(), 0);
+    // Panel height follows the result count (see content_height in app_window.slint).
+    resize_window_for_state(ui);
 
     current_items
 }
@@ -492,6 +514,7 @@ pub(crate) fn update_preview_for_item(
     let generation = current_image_gen.fetch_add(1, Ordering::Relaxed) + 1;
     let Some(item) = item.filter(|item| matches!(item.item_type, launcher::ItemType::File | launcher::ItemType::Dir)) else {
         ui.set_show_preview(false);
+        resize_window_for_state(ui);
         return;
     };
 
@@ -577,12 +600,13 @@ pub(crate) fn update_preview_for_item(
             ui.set_preview_file_location(preview.location.into());
             ui.set_preview_image(image);
             ui.set_show_preview(true);
+            resize_window_for_state(&ui);
         });
     });
 }
 
 pub(crate) fn ensure_selection_visible(ui: &AppWindow, selected_index: i32) {
-    let row_height = 44.0;
+    let row_height = 44.0; // keep in sync with Theme.row_height (ui/theme.slint)
     let row_top = selected_index as f32 * row_height;
     let viewport_top = -ui.get_scroll_viewport_y();
     let viewport_height = ui.get_results_height();
@@ -1211,5 +1235,20 @@ mod tests {
         let (clip_left, _) = format_action_hints(Some(&clip), 1, 0);
         assert!(clip_left.contains("↵ Copy"));
         assert!(!clip_left.contains("Paste"));
+    }
+
+    #[test]
+    fn test_hint_segments_split_into_keycaps() {
+        let hints = super::parse_hint_segments("↵ Open  •  Ctrl+, Settings  •  Alt+C Copy Path  •  Esc".split(super::HINT_SEPARATOR));
+        let pairs: Vec<(String, String)> = hints.iter().map(|h| (h.key.to_string(), h.label.to_string())).collect();
+        assert_eq!(
+            pairs,
+            vec![
+                ("↵".into(), "Open".into()),
+                ("Ctrl+,".into(), "Settings".into()),
+                ("Alt+C".into(), "Copy Path".into()),
+                ("Esc".into(), "".into()),
+            ]
+        );
     }
 }

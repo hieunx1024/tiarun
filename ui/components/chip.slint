@@ -12,8 +12,8 @@ export component CategoryChip inherits Rectangle {
     width: chip_layout.preferred-width;
     border-radius: Theme.chip_radius;
     border-width: 0.5px;
-    border-color: root.active ? (Theme.dark ? rgba(64, 156, 255, 0.45) : rgba(10, 99, 209, 0.35)) : Theme.chip_border;
-    background: root.active ? (Theme.dark ? rgba(10, 132, 255, 0.28) : rgba(10, 132, 255, 0.18)) : (touch.has-hover ? Theme.chip_fill_hover : Theme.chip_fill);
+    border-color: root.active ? Theme.accent_soft_border : Theme.chip_border;
+    background: root.active ? Theme.accent_soft_bg : (touch.has-hover ? Theme.chip_fill_hover : Theme.chip_fill);
 
     chip_layout := HorizontalLayout {
         height: 100%;

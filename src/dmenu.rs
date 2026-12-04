@@ -20,6 +20,8 @@ pub(crate) fn run_dmenu_mode(prompt: &str) -> Result<(), Box<dyn std::error::Err
 
     init_platform_with_app_id("tiarun")?;
     let ui = AppWindow::new()?;
+    #[cfg(windows)]
+    ui.set_cfg_dynamic_height(false); // see main.rs: fixed panel height on Windows
     if is_gnome_desktop() {
         ui.set_cfg_fixed_width(true);
     }
@@ -110,6 +112,7 @@ pub(crate) fn run_dmenu_mode(prompt: &str) -> Result<(), Box<dyn std::error::Err
                 })
                 .collect();
             ui.set_items(std::rc::Rc::new(slint::VecModel::from(slint_items)).into());
+            crate::platform::resize_window_for_state(&ui);
         }
     };
 

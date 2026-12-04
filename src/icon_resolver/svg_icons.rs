@@ -18,6 +18,29 @@ pub(super) const SVG_SCOPE_APPS: &str = r##"<svg xmlns="http://www.w3.org/2000/s
 pub(super) const SVG_SCOPE_FILES: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></svg>"##;
 pub(super) const SVG_SCOPE_WINDOWS: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><circle cx="6" cy="7" r="1" fill="#FFFFFF"/><circle cx="9.5" cy="7" r="1" fill="#FFFFFF"/></svg>"##;
 
+/// Monochrome (white) type glyphs for results without a native icon. They are
+/// tinted per item type in the UI (`colorize`), so one raster serves both themes.
+/// Order must match `glyph_index()` in ui/app_window.slint.
+pub(super) const TYPE_GLYPH_KINDS: [&str; 10] = ["app", "calc", "dir", "clip", "win", "sys", "theme", "shell", "mode", "web"];
+
+const GLYPH_HEAD: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">"##;
+
+pub(super) fn type_glyph_svg(kind: &str) -> String {
+    let body = match kind {
+        "calc" => r##"<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/>"##,
+        "dir" => r##"<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/>"##,
+        "clip" => r##"<rect x="5" y="4" width="14" height="17" rx="2"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M9 11h6M9 15h4"/>"##,
+        "win" => r##"<rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M2.5 9h19"/>"##,
+        "sys" => r##"<path d="M12 3v8"/><path d="M6.3 7a8 8 0 1 0 11.4 0"/>"##,
+        "theme" => r##"<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="#FFFFFF"/>"##,
+        "shell" => r##"<rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15h4.5"/>"##,
+        "mode" => r##"<circle cx="12" cy="12" r="3.5"/><path d="M15.5 8.5v4.5a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.4 6.8"/>"##,
+        "web" => r##"<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18"/>"##,
+        _ => r##"<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>"##,
+    };
+    format!("{GLYPH_HEAD}{body}</svg>")
+}
+
 pub(super) fn svg_for_category(category_key: &str) -> &'static str {
     match category_key {
         "folder" => SVG_FOLDER,

@@ -31,30 +31,33 @@ component SettingsToggleCard inherits Rectangle {
 
         VerticalLayout {
             alignment: center;
+            // Sliding switch
             Rectangle {
-                width: 48px;
-                height: 22px;
-                border-radius: 11px;
-                background: root.checked ? #34c759 : #3a3a3c;
+                width: 36px;
+                height: 20px;
+                border-radius: 10px;
+                background: root.checked ? Theme.accent : (Theme.dark ? #3a3a3c : #d1d1d6);
+                animate background { duration: 120ms; }
 
-                TouchArea {
-                    clicked => {
-                        root.checked = !root.checked;
-                        root.toggled();
-                    }
-                }
-
-                Text {
-                    width: 100%;
-                    height: 100%;
-                    text: root.checked ? "ON" : "OFF";
-                    color: root.checked ? #ffffff : #8e8e93;
-                    font-size: 10px;
-                    font-weight: 700;
-                    vertical-alignment: center;
-                    horizontal-alignment: center;
+                Rectangle {
+                    width: 16px;
+                    height: 16px;
+                    y: 2px;
+                    x: root.checked ? parent.width - self.width - 2px : 2px;
+                    border-radius: 8px;
+                    background: #ffffff;
+                    animate x { duration: 120ms; easing: ease-out; }
                 }
             }
+        }
+    }
+
+    // Whole card toggles (bigger hit target than the switch alone)
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.checked = !root.checked;
+            root.toggled();
         }
     }
 }
@@ -72,19 +75,6 @@ export component SettingsView inherits Rectangle {
     in-out property <float> cfg_theme_opacity: 0.95;
     in property <string> settings_status: "";
 
-    // Theme Color Tokens
-    in property <color> col_prompt;
-    in property <color> col_text_primary;
-    in property <color> col_text_muted;
-    in property <color> col_btn_secondary_hover;
-    in property <color> col_btn_secondary_bg;
-    in property <color> col_btn_secondary_text;
-    in property <color> col_settings_card_bg;
-    in property <color> col_settings_card_border;
-    in property <color> col_settings_card_text;
-    in property <color> col_separator;
-    in property <color> col_kbd_accent;
-    in property <color> col_kbd_bg;
 
     callback auto_save_settings();
     callback close_settings();
@@ -141,7 +131,7 @@ export component SettingsView inherits Rectangle {
                             width: 18px;
                             Image {
                                 source: root.settings_icon;
-                                colorize: root.col_prompt;
+                                colorize: Theme.prompt;
                                 width: 16px;
                                 height: 16px;
                                 image-fit: contain;
@@ -150,46 +140,51 @@ export component SettingsView inherits Rectangle {
                             }
                         }
                         Text {
-                            text: "Spotlight Preferences";
-                            color: root.col_text_primary;
+                            text: "Settings";
+                            color: Theme.text_primary;
                             font-size: 14px;
                             font-weight: 700;
                             vertical-alignment: center;
                         }
                     }
 
-                    // Back Button [Esc]
-                    back_btn := Rectangle {
-                        height: 26px;
-                        background: back_touch.has-hover ? root.col_btn_secondary_hover : root.col_btn_secondary_bg;
-                        border-radius: 6px;
-                        border-width: 1px;
-                        border-color: root.col_settings_card_border;
-
-                        back_touch := TouchArea {
-                            clicked => {
-                                root.auto_save_settings();
-                                root.close_settings();
+                    // Passive hint: Esc closes (the Done button below does the same)
+                    HorizontalLayout {
+                        spacing: 5px;
+                        alignment: end;
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                height: 18px;
+                                width: esc_layout.preferred-width;
+                                border-radius: 4px;
+                                border-width: 1px;
+                                border-color: Theme.kbd_border;
+                                background: Theme.kbd_bg;
+                                esc_layout := HorizontalLayout {
+                                    padding-left: 5px;
+                                    padding-right: 5px;
+                                    Text {
+                                        text: "Esc";
+                                        font-size: 10.5px;
+                                        font-weight: 600;
+                                        color: Theme.kbd_text;
+                                        vertical-alignment: center;
+                                    }
+                                }
                             }
                         }
-
-                        HorizontalLayout {
-                            padding-left: 12px;
-                            padding-right: 12px;
-                            alignment: center;
-                            Text {
-                                text: "← Back [Esc]";
-                                color: root.col_btn_secondary_text;
-                                font-size: 11px;
-                                font-weight: 600;
-                                vertical-alignment: center;
-                            }
+                        Text {
+                            text: "Close";
+                            font-size: 11px;
+                            color: Theme.text_muted;
+                            vertical-alignment: center;
                         }
                     }
                 }
             }
 
-            Rectangle { height: 1px; background: root.col_separator; }
+            Rectangle { height: 1px; background: Theme.separator; }
 
             // 1. Settings Scrollable Content Area
             Flickable {
@@ -203,7 +198,7 @@ export component SettingsView inherits Rectangle {
                     // Group 0: System & Startup
                     Text {
                         text: "SYSTEM & STARTUP";
-                        color: root.col_kbd_accent;
+                        color: Theme.accent_text;
                         font-size: 11px;
                         font-weight: 700;
                     }
@@ -211,16 +206,16 @@ export component SettingsView inherits Rectangle {
                     SettingsToggleCard {
                         label: "Start Automatically on System Boot";
                         checked <=> root.cfg_autostart;
-                        card_bg: root.col_settings_card_bg;
-                        card_border: root.col_settings_card_border;
-                        card_text: root.col_settings_card_text;
+                        card_bg: Theme.settings_card_bg;
+                        card_border: Theme.settings_card_border;
+                        card_text: Theme.settings_card_text;
                         toggled => { root.auto_save_settings(); }
                     }
 
                     // Group 1: Appearance & Theme
                     Text {
                         text: "APPEARANCE & THEME";
-                        color: root.col_kbd_accent;
+                        color: Theme.accent_text;
                         font-size: 11px;
                         font-weight: 700;
                     }
@@ -228,10 +223,10 @@ export component SettingsView inherits Rectangle {
                     // Setting: Theme Mode (Dark / Light / System)
                     Rectangle {
                         height: 36px;
-                        background: root.col_settings_card_bg;
+                        background: Theme.settings_card_bg;
                         border-radius: 8px;
                         border-width: 1px;
-                        border-color: root.col_settings_card_border;
+                        border-color: Theme.settings_card_border;
                         HorizontalLayout {
                             width: 100%;
                             height: 100%;
@@ -240,7 +235,7 @@ export component SettingsView inherits Rectangle {
                             alignment: space-between;
                             Text {
                                 text: "Theme Palette";
-                                color: root.col_settings_card_text;
+                                color: Theme.settings_card_text;
                                 font-size: 13px;
                                 font-weight: 500;
                                 vertical-alignment: center;
@@ -250,10 +245,10 @@ export component SettingsView inherits Rectangle {
                                 Rectangle {
                                     width: 176px;
                                     height: 26px;
-                                    background: root.col_kbd_bg;
+                                    background: Theme.kbd_bg;
                                     border-radius: 6px;
                                     border-width: 1px;
-                                    border-color: root.col_settings_card_border;
+                                    border-color: Theme.settings_card_border;
                                     HorizontalLayout {
                                         padding: 2px;
                                         spacing: 2px;
@@ -263,7 +258,7 @@ export component SettingsView inherits Rectangle {
                                             width: 56px;
                                             height: 22px;
                                             border-radius: 4px;
-                                            background: (root.cfg_theme_mode == "dark") ? #007aff : transparent;
+                                            background: (root.cfg_theme_mode == "dark") ? Theme.accent : transparent;
                                             TouchArea {
                                                 clicked => {
                                                     root.cfg_theme_mode = "dark";
@@ -273,7 +268,7 @@ export component SettingsView inherits Rectangle {
                                             }
                                             Text {
                                                 text: "Dark";
-                                                color: (root.cfg_theme_mode == "dark") ? #ffffff : root.col_text_muted;
+                                                color: (root.cfg_theme_mode == "dark") ? #ffffff : Theme.text_muted;
                                                 font-size: 11px;
                                                 font-weight: (root.cfg_theme_mode == "dark") ? 700 : 500;
                                                 vertical-alignment: center;
@@ -286,7 +281,7 @@ export component SettingsView inherits Rectangle {
                                             width: 56px;
                                             height: 22px;
                                             border-radius: 4px;
-                                            background: (root.cfg_theme_mode == "light") ? #007aff : transparent;
+                                            background: (root.cfg_theme_mode == "light") ? Theme.accent : transparent;
                                             TouchArea {
                                                 clicked => {
                                                     root.cfg_theme_mode = "light";
@@ -296,7 +291,7 @@ export component SettingsView inherits Rectangle {
                                             }
                                             Text {
                                                 text: "Light";
-                                                color: (root.cfg_theme_mode == "light") ? #ffffff : root.col_text_muted;
+                                                color: (root.cfg_theme_mode == "light") ? #ffffff : Theme.text_muted;
                                                 font-size: 11px;
                                                 font-weight: (root.cfg_theme_mode == "light") ? 700 : 500;
                                                 vertical-alignment: center;
@@ -309,7 +304,7 @@ export component SettingsView inherits Rectangle {
                                             width: 56px;
                                             height: 22px;
                                             border-radius: 4px;
-                                            background: (root.cfg_theme_mode == "system") ? #007aff : transparent;
+                                            background: (root.cfg_theme_mode == "system") ? Theme.accent : transparent;
                                             TouchArea {
                                                 clicked => {
                                                     root.cfg_theme_mode = "system";
@@ -319,7 +314,7 @@ export component SettingsView inherits Rectangle {
                                             }
                                             Text {
                                                 text: "System";
-                                                color: (root.cfg_theme_mode == "system") ? #ffffff : root.col_text_muted;
+                                                color: (root.cfg_theme_mode == "system") ? #ffffff : Theme.text_muted;
                                                 font-size: 11px;
                                                 font-weight: (root.cfg_theme_mode == "system") ? 700 : 500;
                                                 vertical-alignment: center;
@@ -335,10 +330,10 @@ export component SettingsView inherits Rectangle {
                     // Setting: Window Opacity Selector
                     Rectangle {
                         height: 36px;
-                        background: root.col_settings_card_bg;
+                        background: Theme.settings_card_bg;
                         border-radius: 8px;
                         border-width: 1px;
-                        border-color: root.col_settings_card_border;
+                        border-color: Theme.settings_card_border;
                         HorizontalLayout {
                             width: 100%;
                             height: 100%;
@@ -347,7 +342,7 @@ export component SettingsView inherits Rectangle {
                             alignment: space-between;
                             Text {
                                 text: "Window Opacity";
-                                color: root.col_settings_card_text;
+                                color: Theme.settings_card_text;
                                 font-size: 13px;
                                 font-weight: 500;
                                 vertical-alignment: center;
@@ -357,10 +352,10 @@ export component SettingsView inherits Rectangle {
                                 Rectangle {
                                     width: 222px;
                                     height: 26px;
-                                    background: root.col_kbd_bg;
+                                    background: Theme.kbd_bg;
                                     border-radius: 6px;
                                     border-width: 1px;
-                                    border-color: root.col_settings_card_border;
+                                    border-color: Theme.settings_card_border;
                                     HorizontalLayout {
                                         padding: 2px;
                                         spacing: 2px;
@@ -370,9 +365,9 @@ export component SettingsView inherits Rectangle {
                                             width: 42px;
                                             height: 22px;
                                             border-radius: 4px;
-                                            background: (root.cfg_theme_opacity >= 0.98) ? #007aff : transparent;
+                                            background: (root.cfg_theme_opacity >= 0.98) ? Theme.accent : transparent;
                                             TouchArea { clicked => { root.cfg_theme_opacity = 1.0; root.auto_save_settings(); } }
-                                            Text { text: "100%"; color: (root.cfg_theme_opacity >= 0.98) ? #ffffff : root.col_text_muted; font-size: 11px; font-weight: (root.cfg_theme_opacity >= 0.98) ? 700 : 500; vertical-alignment: center; horizontal-alignment: center; }
+                                            Text { text: "100%"; color: (root.cfg_theme_opacity >= 0.98) ? #ffffff : Theme.text_muted; font-size: 11px; font-weight: (root.cfg_theme_opacity >= 0.98) ? 700 : 500; vertical-alignment: center; horizontal-alignment: center; }
                                         }
 
                                         // 95%
@@ -380,9 +375,9 @@ export component SettingsView inherits Rectangle {
                                             width: 42px;
                                             height: 22px;
                                             border-radius: 4px;
-                                            background: (root.cfg_theme_opacity >= 0.93 && root.cfg_theme_opacity < 0.98) ? #007aff : transparent;
+                                            background: (root.cfg_theme_opacity >= 0.93 && root.cfg_theme_opacity < 0.98) ? Theme.accent : transparent;
                                             TouchArea { clicked => { root.cfg_theme_opacity = 0.95; root.auto_save_settings(); } }
-                                            Text { text: "95%"; color: (root.cfg_theme_opacity >= 0.93 && root.cfg_theme_opacity < 0.98) ? #ffffff : root.col_text_muted; font-size: 11px; font-weight: (root.cfg_theme_opacity >= 0.93 && root.cfg_theme_opacity < 0.98) ? 700 : 500; vertical-alignment: center; horizontal-alignment: center; }
+                                            Text { text: "95%"; color: (root.cfg_theme_opacity >= 0.93 && root.cfg_theme_opacity < 0.98) ? #ffffff : Theme.text_muted; font-size: 11px; font-weight: (root.cfg_theme_opacity >= 0.93 && root.cfg_theme_opacity < 0.98) ? 700 : 500; vertical-alignment: center; horizontal-alignment: center; }
                                         }
 
                                         // 90%
@@ -390,9 +385,9 @@ export component SettingsView inherits Rectangle {
                                             width: 42px;
                                             height: 22px;
                                             border-radius: 4px;
-                                            background: (root.cfg_theme_opacity >= 0.86 && root.cfg_theme_opacity < 0.93) ? #007aff : transparent;
+                                            background: (root.cfg_theme_opacity >= 0.86 && root.cfg_theme_opacity < 0.93) ? Theme.accent : transparent;
                                             TouchArea { clicked => { root.cfg_theme_opacity = 0.90; root.auto_save_settings(); } }
-                                            Text { text: "90%"; color: (root.cfg_theme_opacity >= 0.86 && root.cfg_theme_opacity < 0.93) ? #ffffff : root.col_text_muted; font-size: 11px; font-weight: (root.cfg_theme_opacity >= 0.86 && root.cfg_theme_opacity < 0.93) ? 700 : 500; vertical-alignment: center; horizontal-alignment: center; }
+                                            Text { text: "90%"; color: (root.cfg_theme_opacity >= 0.86 && root.cfg_theme_opacity < 0.93) ? #ffffff : Theme.text_muted; font-size: 11px; font-weight: (root.cfg_theme_opacity >= 0.86 && root.cfg_theme_opacity < 0.93) ? 700 : 500; vertical-alignment: center; horizontal-alignment: center; }
                                         }
 
                                         // 80%
@@ -400,9 +395,9 @@ export component SettingsView inherits Rectangle {
                                             width: 42px;
                                             height: 22px;
                                             border-radius: 4px;
-                                            background: (root.cfg_theme_opacity >= 0.76 && root.cfg_theme_opacity < 0.86) ? #007aff : transparent;
+                                            background: (root.cfg_theme_opacity >= 0.76 && root.cfg_theme_opacity < 0.86) ? Theme.accent : transparent;
                                             TouchArea { clicked => { root.cfg_theme_opacity = 0.80; root.auto_save_settings(); } }
-                                            Text { text: "80%"; color: (root.cfg_theme_opacity >= 0.76 && root.cfg_theme_opacity < 0.86) ? #ffffff : root.col_text_muted; font-size: 11px; font-weight: (root.cfg_theme_opacity >= 0.76 && root.cfg_theme_opacity < 0.86) ? 700 : 500; vertical-alignment: center; horizontal-alignment: center; }
+                                            Text { text: "80%"; color: (root.cfg_theme_opacity >= 0.76 && root.cfg_theme_opacity < 0.86) ? #ffffff : Theme.text_muted; font-size: 11px; font-weight: (root.cfg_theme_opacity >= 0.76 && root.cfg_theme_opacity < 0.86) ? 700 : 500; vertical-alignment: center; horizontal-alignment: center; }
                                         }
 
                                         // 70%
@@ -410,9 +405,9 @@ export component SettingsView inherits Rectangle {
                                             width: 42px;
                                             height: 22px;
                                             border-radius: 4px;
-                                            background: (root.cfg_theme_opacity < 0.76) ? #007aff : transparent;
+                                            background: (root.cfg_theme_opacity < 0.76) ? Theme.accent : transparent;
                                             TouchArea { clicked => { root.cfg_theme_opacity = 0.70; root.auto_save_settings(); } }
-                                            Text { text: "70%"; color: (root.cfg_theme_opacity < 0.76) ? #ffffff : root.col_text_muted; font-size: 11px; font-weight: (root.cfg_theme_opacity < 0.76) ? 700 : 500; vertical-alignment: center; horizontal-alignment: center; }
+                                            Text { text: "70%"; color: (root.cfg_theme_opacity < 0.76) ? #ffffff : Theme.text_muted; font-size: 11px; font-weight: (root.cfg_theme_opacity < 0.76) ? 700 : 500; vertical-alignment: center; horizontal-alignment: center; }
                                         }
                                     }
                                 }
@@ -423,34 +418,34 @@ export component SettingsView inherits Rectangle {
                     SettingsToggleCard {
                         label: "Show Native Application Icons";
                         checked <=> root.cfg_show_icons;
-                        card_bg: root.col_settings_card_bg;
-                        card_border: root.col_settings_card_border;
-                        card_text: root.col_settings_card_text;
+                        card_bg: Theme.settings_card_bg;
+                        card_border: Theme.settings_card_border;
+                        card_text: Theme.settings_card_text;
                         toggled => { root.auto_save_settings(); }
                     }
 
                     SettingsToggleCard {
                         label: "Compact Start View (Spotlight bar)";
                         checked <=> root.cfg_compact_empty;
-                        card_bg: root.col_settings_card_bg;
-                        card_border: root.col_settings_card_border;
-                        card_text: root.col_settings_card_text;
+                        card_bg: Theme.settings_card_bg;
+                        card_border: Theme.settings_card_border;
+                        card_text: Theme.settings_card_text;
                         toggled => { root.auto_save_settings(); }
                     }
 
                     SettingsToggleCard {
                         label: "Show Bottom Keyboard Shortcuts Bar";
                         checked <=> root.cfg_show_status_bar;
-                        card_bg: root.col_settings_card_bg;
-                        card_border: root.col_settings_card_border;
-                        card_text: root.col_settings_card_text;
+                        card_bg: Theme.settings_card_bg;
+                        card_border: Theme.settings_card_border;
+                        card_text: Theme.settings_card_text;
                         toggled => { root.auto_save_settings(); }
                     }
 
                     // Group 2: Search Engine
                     Text {
                         text: "SEARCH & ENGINE";
-                        color: root.col_kbd_accent;
+                        color: Theme.accent_text;
                         font-size: 11px;
                         font-weight: 700;
                     }
@@ -458,19 +453,19 @@ export component SettingsView inherits Rectangle {
                     SettingsToggleCard {
                         label: "Match Full File & Directory Paths";
                         checked <=> root.cfg_enable_path_matching;
-                        card_bg: root.col_settings_card_bg;
-                        card_border: root.col_settings_card_border;
-                        card_text: root.col_settings_card_text;
+                        card_bg: Theme.settings_card_bg;
+                        card_border: Theme.settings_card_border;
+                        card_text: Theme.settings_card_text;
                         toggled => { root.auto_save_settings(); }
                     }
 
                     // Setting: Max Results Selector
                     Rectangle {
                         height: 36px;
-                        background: root.col_settings_card_bg;
+                        background: Theme.settings_card_bg;
                         border-radius: 8px;
                         border-width: 1px;
-                        border-color: root.col_settings_card_border;
+                        border-color: Theme.settings_card_border;
                         HorizontalLayout {
                             width: 100%;
                             height: 100%;
@@ -479,7 +474,7 @@ export component SettingsView inherits Rectangle {
                             alignment: space-between;
                             Text {
                                 text: "Max Visible Search Results";
-                                color: root.col_settings_card_text;
+                                color: Theme.settings_card_text;
                                 font-size: 13px;
                                 font-weight: 500;
                                 vertical-alignment: center;
@@ -489,10 +484,10 @@ export component SettingsView inherits Rectangle {
                                 Rectangle {
                                     width: 104px;
                                     height: 26px;
-                                    background: root.col_kbd_bg;
+                                    background: Theme.kbd_bg;
                                     border-radius: 6px;
                                     border-width: 1px;
-                                    border-color: root.col_settings_card_border;
+                                    border-color: Theme.settings_card_border;
                                     HorizontalLayout {
                                         padding: 2px;
                                         spacing: 2px;
@@ -501,7 +496,7 @@ export component SettingsView inherits Rectangle {
                                             width: 32px;
                                             height: 22px;
                                             border-radius: 4px;
-                                            background: (root.cfg_max_results == num) ? #007aff : transparent;
+                                            background: (root.cfg_max_results == num) ? Theme.accent : transparent;
                                             TouchArea {
                                                 clicked => {
                                                     root.cfg_max_results = num;
@@ -510,7 +505,7 @@ export component SettingsView inherits Rectangle {
                                             }
                                             Text {
                                                 text: "\{num}";
-                                                color: (root.cfg_max_results == num) ? #ffffff : root.col_text_muted;
+                                                color: (root.cfg_max_results == num) ? #ffffff : Theme.text_muted;
                                                 font-size: 11px;
                                                 font-weight: (root.cfg_max_results == num) ? 700 : 500;
                                                 vertical-alignment: center;
@@ -525,7 +520,7 @@ export component SettingsView inherits Rectangle {
                 }
             }
 
-            Rectangle { height: 1px; background: root.col_separator; }
+            Rectangle { height: 1px; background: Theme.separator; }
 
             // 2. Action Buttons & Status Footer
             HorizontalLayout {
@@ -538,7 +533,7 @@ export component SettingsView inherits Rectangle {
                     spacing: 6px;
                     Text {
                         text: root.settings_status != "" ? root.settings_status : "✔ Auto-saves all changes";
-                        color: root.settings_status != "" ? #34c759 : root.col_text_muted;
+                        color: root.settings_status != "" ? #34c759 : Theme.text_muted;
                         font-size: 11px;
                         font-weight: 500;
                         vertical-alignment: center;
@@ -552,10 +547,10 @@ export component SettingsView inherits Rectangle {
 
                     // Button: Open Raw config.toml
                     raw_btn := Rectangle {
-                        background: raw_touch.has-hover ? root.col_btn_secondary_hover : root.col_btn_secondary_bg;
+                        background: raw_touch.has-hover ? Theme.btn_secondary_hover : Theme.btn_secondary_bg;
                         border-radius: 6px;
                         border-width: 1px;
-                        border-color: root.col_settings_card_border;
+                        border-color: Theme.settings_card_border;
 
                         raw_touch := TouchArea {
                             clicked => {
@@ -569,7 +564,7 @@ export component SettingsView inherits Rectangle {
                             alignment: center;
                             Text {
                                 text: "Edit config.toml";
-                                color: root.col_btn_secondary_text;
+                                color: Theme.btn_secondary_text;
                                 font-size: 11px;
                                 font-weight: 600;
                                 vertical-alignment: center;
@@ -579,7 +574,7 @@ export component SettingsView inherits Rectangle {
 
                     // Button: Done [Esc]
                     done_btn := Rectangle {
-                        background: done_touch.has-hover ? #0062d2 : #007aff;
+                        background: done_touch.has-hover ? Theme.accent_hover : Theme.accent;
                         border-radius: 6px;
 
                         done_touch := TouchArea {
@@ -594,7 +589,7 @@ export component SettingsView inherits Rectangle {
                             padding-right: 16px;
                             alignment: center;
                             Text {
-                                text: "Done [Esc]";
+                                text: "Done";
                                 color: #ffffff;
                                 font-size: 11px;
                                 font-weight: 700;

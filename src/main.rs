@@ -275,6 +275,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // 1. Create main Slint Window for primary resident daemon
     let ui = AppWindow::new()?;
 
+    // Slint takes a single font family name; DejaVu Sans Mono (the theme default)
+    // isn't shipped with Windows, so point the code preview at Consolas there.
+    #[cfg(windows)]
+    {
+        ui.global::<tiarun::Theme>().set_font_mono("Consolas".into());
+        // Keep the results panel at a fixed height: resizing a borderless
+        // transparent window on every result-count change risks flicker.
+        ui.set_cfg_dynamic_height(false);
+    }
+
     let shown_instant = Arc::new(std::sync::RwLock::new(Instant::now()));
 
     // 2. Start background socket listener for instant wakeup
