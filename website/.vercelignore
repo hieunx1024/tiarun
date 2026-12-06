@@ -1,0 +1,34 @@
+# Old screenshots and logos the pages no longer reference. They stay in git (README uses some),
+# but there is no reason to upload them with every deploy.
+assets/apps-dark.png
+assets/app-search.png
+assets/apps-light.png
+assets/apps.png
+assets/calc-dark.png
+assets/calc-light.png
+assets/calc.png
+assets/calculator.png
+assets/clipboard-dark.png
+assets/clipboard-light.png
+assets/clipboard.png
+assets/favicon.svg
+assets/files-dark.png
+assets/file-search.png
+assets/files-light.png
+assets/files.png
+assets/logo.svg
+assets/preferences.png
+assets/settings-dark.png
+assets/settings-light.png
+assets/settings.png
+assets/system-dark.png
+assets/system-light.png
+assets/system.png
+assets/text-dark.png
+assets/text-light.png
+assets/text.png
+assets/tiarun.png
+assets/windows-dark.png
+assets/windows-light.png
+assets/windows.png
+assets/window-switcher.png

@@ -30,11 +30,10 @@
   <link rel="icon" href="../assets/favicon-96.png" type="image/png" sizes="96x96">
   <link rel="icon" href="../assets/favicon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" sizes="180x180">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../style.css?v=8">
-  <script src="../app.js?v=3" defer></script>
+  <link rel="preload" href="../assets/fonts/be-vietnam-pro-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/be-vietnam-pro-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../style.css?v=9">
+  <script src="../app.js?v=4" defer></script>
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -158,6 +157,42 @@
         </div>
         <figcaption>Chọn ứng dụng rồi nhấn <kbd>Enter</kbd> để mở, hoặc <kbd>Tab</kbd> để đổi phạm vi.</figcaption>
       </figure>
+    </section>
+
+    <section class="section try-section" id="try" aria-labelledby="try-heading">
+      <div class="container try-grid">
+        <div class="section-heading">
+          <h2 id="try-heading">Gõ thử ngay tại đây</h2>
+          <p>Một bản thu nhỏ của thanh tìm kiếm TiaRun chạy ngay trong trình duyệt. Gõ không dấu, thử một phép tính, hoặc chọn một ví dụ.</p>
+          <div class="try-examples" role="group" aria-label="Ví dụ">
+            <button type="button" data-q="firefox"><code>firefox</code></button>
+            <button type="button" data-q="@f ke hoach"><code>@f ke hoach</code></button>
+            <button type="button" data-q="25 km to mi"><code>25 km to mi</code></button>
+            <button type="button" data-q="(500 + 20) * 12"><code>(500 + 20) * 12</code></button>
+            <button type="button" data-q="0xFF"><code>0xFF</code></button>
+            <button type="button" data-q="@w"><code>@w</code></button>
+            <button type="button" data-q="@c"><code>@c</code></button>
+            <button type="button" data-q="@sys"><code>@sys</code></button>
+          </div>
+          <p class="try-note">Chỉ có ứng dụng và tệp mẫu. TiaRun thật tìm trên máy của bạn.</p>
+        </div>
+        <div class="demo" id="demo" role="region" aria-label="Bản thử tương tác thanh tìm kiếm TiaRun">
+          <div class="demo-bar">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+            <span class="demo-prompt" aria-hidden="true">❯</span>
+            <input id="demo-input" type="text" autocomplete="off" spellcheck="false" placeholder="Tìm kiếm" aria-label="Tìm kiếm" aria-controls="demo-results" role="combobox" aria-expanded="true" aria-autocomplete="list">
+            <kbd class="demo-f1">F1</kbd>
+          </div>
+          <div class="demo-scopes" role="group" aria-label="Phạm vi tìm">
+            <button type="button" data-scope="apps" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>Apps</button>
+            <button type="button" data-scope="files" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>Files</button>
+            <button type="button" data-scope="windows" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 9h17"/></svg>Windows</button>
+          </div>
+          <ul class="demo-results" id="demo-results" role="listbox" aria-label="Kết quả"></ul>
+          <div class="demo-foot"><span class="demo-hints"><span>↵ Mở</span><span>Ctrl+C Chép</span></span><span class="demo-hints"><span>Tab Phạm vi</span><span>Esc Thoát</span></span></div>
+          <div class="demo-toast" id="demo-toast" role="status" aria-live="polite"></div>
+        </div>
+      </div>
     </section>
 
     <section class="gallery-section section" id="gallery" aria-labelledby="gallery-heading">
@@ -427,6 +462,7 @@
         <a href="https://github.com/hieunx1024/tiarun">Mã nguồn</a>
         <a href="https://github.com/hieunx1024/tiarun/issues">Báo lỗi và góp ý</a>
         <a id="donate-link" href="https://github.com/sponsors/hieunx1024">Ủng hộ</a>
+        <a class="sibling-link" href="https://tia-launcher.vercel.app/?lang=vi">Tia Launcher cho Android</a>
       </nav>
     </div>
   </footer>
