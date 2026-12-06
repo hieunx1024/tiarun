@@ -276,10 +276,16 @@ function initDemo() {
     ['Ghi chú họp.txt', '~/Tài liệu', 'doc'], ['Projects', '~', 'folder'],
   ];
   const WINDOWS = [
-    ['Firefox — GitHub', 'firefox', '3.1%', '612 MB', '#e66000'], ['main.rs — Visual Studio Code', 'code', '1.4%', '420 MB', '#1f6feb'],
-    ['cargo build — Terminal', 'kitty', '38%', '1.1 GB', '#3b4048'], ['Spotify', 'spotify', '0.8%', '290 MB', '#1db954'],
-    ['Tài liệu — Files', 'nautilus', '0.2%', '96 MB', '#5e81ac'],
+    ['Firefox — GitHub', 'firefox', '3.1%', '612 MB', 'Firefox'], ['main.rs — Visual Studio Code', 'code', '1.4%', '420 MB', 'Visual Studio Code'],
+    ['cargo build — Terminal', 'kitty', '38%', '1.1 GB', 'Terminal'], ['Spotify', 'spotify', '0.8%', '290 MB', 'Spotify'],
+    ['Tài liệu — Files', 'nautilus', '0.2%', '96 MB', 'Files'],
   ];
+  // Hand-picked monograms where the first letters would read oddly or clash.
+  const MONO = { 'Visual Studio Code': 'VS', Terminal: '>_', 'Telegram Desktop': 'T', 'LibreOffice Writer': 'W', 'OBS Studio': 'O', Thunderbird: 'Tb' };
+  const FILE_TINT = {
+    folder: '#d39b1f', doc: '#2f6fd6', sheet: '#1f9d55', pdf: '#d64545', code: '#4b5b70', image: '#8b5cf6',
+    sys: '#64748b', clip: '#0f8f86', calc: '#e08a0b', web: '#2f7fd6',
+  };
   const CLIPS = ['cargo build --release', 'https://tiarun.vercel.app', IS_EN ? 'Q1 plan: ship v1.4' : 'Kế hoạch Q1: ra mắt v1.4', '#60dafa'];
   const FILE_ICON = {
     folder: 'M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z',
@@ -378,11 +384,16 @@ function initDemo() {
   };
 
   let scope = 'apps', selected = 0, rows = [];
+  // Every icon is the same squircle tile: a soft gradient of one colour with a monogram or a line glyph.
   function icon(kind, color, letter) {
-    if (color) return `<span class="demo-icon" style="--tile:${color}">${letter}</span>`;
-    return `<span class="demo-icon plain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${FILE_ICON[kind]}"/></svg></span>`;
+    if (color) {
+      const cls = letter === '>_' ? ' mono' : letter.length > 1 ? ' two' : '';
+      return `<span class="demo-icon${cls}" style="--tile:${color}" aria-hidden="true"><span>${letter.replace('>', '&gt;')}</span></span>`;
+    }
+    return `<span class="demo-icon" style="--tile:${FILE_TINT[kind]}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${FILE_ICON[kind]}"/></svg></span>`;
   }
-  const mono = (name) => name.replace(/[^A-Za-zÀ-ỹ0-9 ]/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  const mono = (name) => MONO[name] || name.charAt(0).toUpperCase();
+  const appTile = (name) => { const a = APPS.find((x) => x[0] === name); return icon(null, a ? a[2] : '#64748b', mono(name)); };
 
   function build(q) {
     const raw = q.trim();
@@ -411,13 +422,13 @@ function initDemo() {
       .map((x) => x.it);
     let out = [];
     if (s === 'apps') out = pick(APPS, (a) => a[0]).map((a) => ({
-      icon: icon(null, a[2], mono(a[0])), act: () => T.open(a[0]),
+      icon: appTile(a[0]), act: () => T.open(a[0]),
       html: `<div><div class="demo-title">${highlight(a[0], body)}</div><div class="demo-sub">${a[1]}</div></div>` }));
     else if (s === 'files') out = pick(FILES, (f) => f[0]).map((f) => ({
       icon: icon(f[2]), act: () => T.open(f[0]),
       html: `<div><div class="demo-title">${highlight(f[0], body)}</div><div class="demo-sub">${f[1]}</div></div>` }));
     else if (s === 'windows') out = pick(WINDOWS, (w) => w[0]).map((w) => ({
-      icon: icon(null, w[4], mono(w[0].split(' — ').pop())), act: () => T.focus(w[0]),
+      icon: appTile(w[4]), act: () => T.focus(w[0]),
       html: `<div><div class="demo-title">${highlight(w[0], body)}</div><div class="demo-sub">${w[1]}</div></div><span class="demo-meta">${w[2]} · ${w[3]}</span>` }));
     else if (s === 'clip') out = pick(CLIPS, (c) => c).map((c, n) => ({
       icon: icon('clip'), act: () => T.copy(c),

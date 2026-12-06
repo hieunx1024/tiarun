@@ -464,20 +464,32 @@ kbd {
 .demo-title b { color: var(--accent); font-weight: inherit; }
 .demo-sub { color: var(--muted); font-size: 0.78rem; line-height: 1.35; }
 .demo-meta { flex: none; color: var(--muted); font: 500 0.75rem/1 var(--mono); }
+/* Squircle tile (superellipse mask), a soft top-left light, and a faint inner rim. */
 .demo-icon {
   flex: none;
   display: grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 0.5rem;
-  background: var(--tile, var(--raised));
+  width: 2.1rem;
+  height: 2.1rem;
   color: #fff;
-  font-size: 0.8rem;
-  font-weight: 700;
+  background:
+    radial-gradient(120% 90% at 25% 0%, rgb(255 255 255 / 0.32), transparent 60%),
+    linear-gradient(160deg, color-mix(in srgb, var(--tile) 88%, #fff) 0%, var(--tile) 45%, color-mix(in srgb, var(--tile) 78%, #000) 100%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 -2px 3px rgb(0 0 0 / 0.18);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 0C88 0 100 12 100 50S88 100 50 100 0 88 0 50 12 0 50 0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 0C88 0 100 12 100 50S88 100 50 100 0 88 0 50 12 0 50 0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
-.demo-icon.plain { background: var(--raised); color: var(--muted); }
-.demo-icon svg { width: 1.1rem; height: 1.1rem; }
+.demo-icon > span {
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-shadow: 0 1px 1.5px rgb(0 0 0 / 0.28);
+  transform: translateY(0.02em);
+}
+.demo-icon.two > span { font-size: 0.74rem; letter-spacing: -0.04em; }
+.demo-icon.mono > span { font: 700 0.72rem/1 var(--mono); letter-spacing: -0.06em; }
+.demo-icon svg { width: 1.15rem; height: 1.15rem; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.22)); }
 .demo-big { font-size: 1.35rem; font-weight: 600; letter-spacing: -0.02em; }
 @keyframes demo-in { from { opacity: 0; transform: translateY(0.2rem); } }
 
