@@ -67,6 +67,14 @@ pub(crate) fn resize_window_for_state(ui: &AppWindow) {
     let width = ui.get_launcher_width() as i32;
     let height = ui.get_launcher_height() as i32;
 
+    // Hyprland re-centres floating windows on every client resize, and the
+    // Slint size binding may apply the new height after this call; always
+    // (re)start the top-edge anchor even when the requested size looks unchanged.
+    #[cfg(all(unix, not(target_os = "macos")))]
+    if ui.window().is_visible() {
+        let _ = linux_wm::resize_hyprland_launcher(ui);
+    }
+
     let packed = ((width as u64) << 32) | (height as u32 as u64);
     if LAST_WINDOW_SIZE.swap(packed, std::sync::atomic::Ordering::SeqCst) == packed {
         return;

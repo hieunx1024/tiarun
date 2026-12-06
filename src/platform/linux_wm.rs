@@ -237,25 +237,64 @@ pub(crate) fn place_hyprland_launcher(ui: &AppWindow) -> Option<()> {
     Some(())
 }
 
-pub(crate) fn resize_hyprland_launcher(width: i32, _height: i32) -> Option<()> {
+static HYPR_PLACE_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn hyprland_launcher_geometry() -> Option<(i64, i64, i64, i64)> {
+    let json_str = query_hyprland_ipc("j/clients")?;
+    let val: serde_json::Value = serde_json::from_str(&json_str).ok()?;
+    let c = val.as_array()?.iter().find(|c| c["class"].as_str() == Some("tiarun"))?;
+    Some((
+        c["at"][0].as_i64()?,
+        c["at"][1].as_i64()?,
+        c["size"][0].as_i64()?,
+        c["size"][1].as_i64()?,
+    ))
+}
+
+/// Hyprland keeps a floating window centred on its old centre when the client
+/// commits a new size, so growing 48px -> 520px pushes the top edge off-screen.
+/// The Slint size binding can also resize the window after this call returns,
+/// so keep re-anchoring the top edge (reading the live target size each tick)
+/// until geometry has settled.
+pub(crate) fn resize_hyprland_launcher(ui: &AppWindow) -> Option<()> {
     if std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_none() {
         return None;
     }
-    let (mon_x, mon_y, mon_w, mon_h) = get_hyprland_focused_monitor()?;
-    let x = mon_x + (mon_w - (width as i64)).max(0) / 2;
-    let y = mon_y + mon_h * 15 / 100;
-
-    send_hyprland_ipc_command(&format!(
-        "dispatch movewindowpixel exact {} {},title:^(TiaRun)$",
-        x, y
-    ));
-    slint::Timer::single_shot(Duration::from_millis(15), move || {
-        send_hyprland_ipc_command(&format!(
-            "dispatch movewindowpixel exact {} {},title:^(TiaRun)$",
-            x, y
-        ));
-    });
+    let token = HYPR_PLACE_GEN.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+    let deadline = Instant::now() + Duration::from_millis(500);
+    reanchor_hyprland_launcher(ui.as_weak(), token, deadline, 0);
     Some(())
+}
+
+fn reanchor_hyprland_launcher(ui: slint::Weak<AppWindow>, token: u64, deadline: Instant, stable: u8) {
+    slint::Timer::single_shot(Duration::from_millis(10), move || {
+        if HYPR_PLACE_GEN.load(std::sync::atomic::Ordering::SeqCst) != token {
+            return; // superseded by a newer resize
+        }
+        let Some(window) = ui.upgrade().filter(|w| w.window().is_visible()) else { return };
+        let Some((mon_x, mon_y, mon_w, mon_h)) = get_hyprland_focused_monitor() else { return };
+        let w = window.get_launcher_width() as i64;
+        let h = window.get_launcher_height() as i64;
+        let x = mon_x + (mon_w - w).max(0) / 2;
+        let y = mon_y + mon_h * 15 / 100;
+        let mut stable = stable;
+        if let Some((cx, cy, cw, ch)) = hyprland_launcher_geometry() {
+            if (cx, cy) != (x, y) {
+                send_hyprland_ipc_command(&format!(
+                    "dispatch movewindowpixel exact {x} {y},class:^(tiarun)$"
+                ));
+                stable = 0;
+            } else if (cw, ch) == (w, h) {
+                stable += 1;
+            } else {
+                stable = 0;
+            }
+        }
+        // Stop once size and position have held for a few ticks.
+        if stable < 3 && Instant::now() < deadline {
+            reanchor_hyprland_launcher(ui, token, deadline, stable);
+        }
+    });
 }
 
 pub(crate) fn resize_sway_launcher(width: i32, height: i32) -> Option<()> {
@@ -400,7 +439,8 @@ pub(crate) fn try_reposition_wm(ui: &AppWindow) -> bool {
 
 pub(crate) fn post_resize_wm(ui: &AppWindow, width: i32, height: i32) {
     if std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some() {
-        let _ = resize_hyprland_launcher(width, height);
+        // Already re-anchored by resize_window_for_state.
+        let _ = (width, height);
     } else if std::env::var_os("SWAYSOCK").is_none() {
         super::reposition_and_anchor_window(ui);
     }

@@ -451,7 +451,8 @@ export component AppWindow inherits Window {
                                         return accept;
                                     }
                                     if (root.cfg_compact_empty && root.search_text == "" && !root.is_expanded) {
-                                        root.is_expanded = true;
+                                        // Let Rust expand + resize so the WM can re-anchor the window.
+                                        root.move_down();
                                         return accept;
                                     }
                                     root.move_down();
@@ -464,7 +465,8 @@ export component AppWindow inherits Window {
                                         return accept;
                                     }
                                     if (root.cfg_compact_empty && root.search_text == "" && root.selected_index == 0 && root.is_expanded) {
-                                        root.is_expanded = false;
+                                        // Let Rust collapse + resize so the WM can re-anchor the window.
+                                        root.move_up();
                                         return accept;
                                     }
                                     root.move_up();
