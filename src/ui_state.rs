@@ -400,7 +400,7 @@ pub(crate) fn render_search_results(
             launcher::ItemType::Calc => "calc",
             launcher::ItemType::Window => "win",
             launcher::ItemType::Clipboard => "clip",
-            launcher::ItemType::System => "sys",
+            launcher::ItemType::System => item.icon.as_deref().unwrap_or("sys"),
             launcher::ItemType::Theme => "theme",
             launcher::ItemType::Mode => "mode",
             launcher::ItemType::Dmenu => "dmenu",

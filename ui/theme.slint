@@ -51,7 +51,11 @@ export global Theme {
         if (kind == "dir") { return #e0af68; }
         if (kind == "clip") { return #7aa2f7; }
         if (kind == "win") { return #7dcfff; }
-        if (kind == "sys") { return #f7768e; }
+        if (kind == "sys" || kind == "sys-shutdown") { return #f7768e; }
+        if (kind == "sys-lock") { return #e0af68; }
+        if (kind == "sys-reboot") { return #7aa2f7; }
+        if (kind == "sys-suspend") { return #bb9af7; }
+        if (kind == "sys-logout") { return #73daca; }
         if (kind == "theme") { return #bb9af7; }
         if (kind == "shell") { return #73daca; }
         if (kind == "mode") { return #a78bfa; }

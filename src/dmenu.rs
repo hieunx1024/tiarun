@@ -1,12 +1,17 @@
-use i_slint_backend_winit::WinitWindowAccessor;
+use std::rc::Rc;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use i_slint_backend_winit::{WinitWindowAccessor, WinitWindowEventResult, winit};
 use slint::ComponentHandle;
 use tiarun::icon_resolver::IconResolver;
 use tiarun::launcher;
 use tiarun::{AppWindow, LauncherItemData};
 
 use crate::platform::{
-    apply_skip_taskbar, configure_windows_borderless_transparent, init_platform_with_app_id,
-    is_gnome_desktop,
+    animate_window_pop_in, apply_skip_taskbar, configure_windows_borderless_transparent,
+    focus_launcher_window, init_platform_with_app_id, is_gnome_desktop, is_launcher_focused,
+    reposition_and_anchor_window, show_launcher_window,
 };
 use crate::ui_state::{ensure_selection_visible, populate_ui_icons};
 
@@ -31,6 +36,8 @@ pub(crate) fn run_dmenu_mode(prompt: &str) -> Result<(), Box<dyn std::error::Err
     ui.set_cfg_show_icons(false);
     ui.set_cfg_show_status_bar(true);
     ui.set_cfg_max_results(8);
+    ui.set_cfg_compact_empty(false);
+    ui.set_is_expanded(true);
     ui.set_cfg_theme_mode("dark".into());
     ui.set_cfg_theme_opacity(0.95);
     ui.set_is_dark(true);
@@ -106,7 +113,7 @@ pub(crate) fn run_dmenu_mode(prompt: &str) -> Result<(), Box<dyn std::error::Err
                     has_icon: false,
                     icon: slint::Image::default(),
                     exec_or_path: l.clone().into(),
-                    subtitle: l.clone().into(),
+                    subtitle: "".into(),
                     cpu_text: "".into(),
                     ram_text: "".into(),
                 })
@@ -167,6 +174,72 @@ pub(crate) fn run_dmenu_mode(prompt: &str) -> Result<(), Box<dyn std::error::Err
         std::process::exit(1);
     });
 
-    ui.run()?;
+    {
+        let ui_weak = ui.as_weak();
+        ui.window().on_winit_window_event(move |_win, event| {
+            if matches!(event, winit::event::WindowEvent::Focused(true)) {
+                if let Some(ui) = ui_weak.upgrade() {
+                    let ui_w = ui.as_weak();
+                    let _ = slint::invoke_from_event_loop(move || {
+                        if let Some(ui) = ui_w.upgrade().filter(|u| u.window().is_visible()) {
+                            ui.invoke_focus_search();
+                        }
+                    });
+                }
+            }
+            WinitWindowEventResult::Propagate
+        });
+    }
+
+    let shown_instant = Arc::new(std::sync::RwLock::new(Instant::now()));
+    let focus_check_timer = Rc::new(slint::Timer::default());
+    {
+        let ui_weak = ui.as_weak();
+        let shown = shown_instant.clone();
+        focus_check_timer.start(
+            slint::TimerMode::Repeated,
+            Duration::from_millis(120),
+            move || {
+                if let Some(ui) = ui_weak.upgrade().filter(|u| u.window().is_visible()) {
+                    let elapsed = shown.read().map(|t| t.elapsed()).unwrap_or_default();
+                    if elapsed > Duration::from_millis(600) && !is_launcher_focused(&ui) {
+                        std::process::exit(1);
+                    }
+                }
+            },
+        );
+    }
+
+    reposition_and_anchor_window(&ui);
+    if is_gnome_desktop() {
+        ui.set_is_pop_visible(true);
+    } else {
+        animate_window_pop_in(ui.as_weak());
+    }
+    show_launcher_window(&ui)?;
+    focus_launcher_window(&ui);
+    ui.invoke_focus_search();
+
+    let ui_w = ui.as_weak();
+    slint::Timer::single_shot(Duration::from_millis(30), move || {
+        if let Some(ui) = ui_w.upgrade().filter(|u| u.window().is_visible()) {
+            reposition_and_anchor_window(&ui);
+            focus_launcher_window(&ui);
+            ui.set_is_pop_visible(true);
+            ui.invoke_focus_search();
+        }
+    });
+    if is_gnome_desktop() {
+        let ui_w = ui.as_weak();
+        slint::Timer::single_shot(Duration::from_millis(120), move || {
+            if let Some(ui) = ui_w.upgrade().filter(|u| u.window().is_visible()) {
+                let _ = show_launcher_window(&ui);
+                focus_launcher_window(&ui);
+                ui.invoke_focus_search();
+            }
+        });
+    }
+
+    slint::run_event_loop()?;
     Ok(())
 }

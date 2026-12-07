@@ -21,7 +21,10 @@ pub(super) const SVG_SCOPE_WINDOWS: &str = r##"<svg xmlns="http://www.w3.org/200
 /// Monochrome (white) type glyphs for results without a native icon. They are
 /// tinted per item type in the UI (`colorize`), so one raster serves both themes.
 /// Order must match `glyph_index()` in ui/app_window.slint.
-pub(super) const TYPE_GLYPH_KINDS: [&str; 10] = ["app", "calc", "dir", "clip", "win", "sys", "theme", "shell", "mode", "web"];
+pub(super) const TYPE_GLYPH_KINDS: [&str; 15] = [
+    "app", "calc", "dir", "clip", "win", "sys", "theme", "shell", "mode", "web",
+    "sys-lock", "sys-reboot", "sys-shutdown", "sys-suspend", "sys-logout",
+];
 
 const GLYPH_HEAD: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">"##;
 
@@ -31,7 +34,11 @@ pub(super) fn type_glyph_svg(kind: &str) -> String {
         "dir" => r##"<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/>"##,
         "clip" => r##"<rect x="5" y="4" width="14" height="17" rx="2"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M9 11h6M9 15h4"/>"##,
         "win" => r##"<rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M2.5 9h19"/>"##,
-        "sys" => r##"<path d="M12 3v8"/><path d="M6.3 7a8 8 0 1 0 11.4 0"/>"##,
+        "sys" | "sys-shutdown" => r##"<path d="M12 3v8"/><path d="M6.3 7a8 8 0 1 0 11.4 0"/>"##,
+        "sys-lock" => r##"<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>"##,
+        "sys-reboot" => r##"<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>"##,
+        "sys-suspend" => r##"<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>"##,
+        "sys-logout" => r##"<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>"##,
         "theme" => r##"<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="#FFFFFF"/>"##,
         "shell" => r##"<rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15h4.5"/>"##,
         "mode" => r##"<circle cx="12" cy="12" r="3.5"/><path d="M15.5 8.5v4.5a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.4 6.8"/>"##,

@@ -242,6 +242,11 @@ export component AppWindow inherits Window {
         if (kind == "shell") { return 7; }
         if (kind == "mode") { return 8; }
         if (kind == "web") { return 9; }
+        if (kind == "sys-lock") { return 10; }
+        if (kind == "sys-reboot") { return 11; }
+        if (kind == "sys-shutdown") { return 12; }
+        if (kind == "sys-suspend") { return 13; }
+        if (kind == "sys-logout") { return 14; }
         return 0;
     }
 
@@ -736,7 +741,7 @@ export component AppWindow inherits Window {
                                     spacing: 14px;
 
                                     // Perfectly Vertically-Centered 32px Icon Container
-                                    VerticalLayout {
+                                    if (item.item_type != "dmenu") : VerticalLayout {
                                         alignment: center;
                                         width: 32px;
 

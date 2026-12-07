@@ -8,7 +8,7 @@ pub fn get_system_actions() -> Vec<LauncherItem> {
             ItemType::System,
             Some("Lock the current session".to_string()),
             false,
-            None,
+            Some("sys-lock".to_string()),
         ),
         LauncherItem::new(
             "Restart / Reboot".to_string(),
@@ -16,7 +16,7 @@ pub fn get_system_actions() -> Vec<LauncherItem> {
             ItemType::System,
             Some("Reboot the operating system".to_string()),
             false,
-            None,
+            Some("sys-reboot".to_string()),
         ),
         LauncherItem::new(
             "Shut Down / Power Off".to_string(),
@@ -24,7 +24,7 @@ pub fn get_system_actions() -> Vec<LauncherItem> {
             ItemType::System,
             Some("Turn off the computer".to_string()),
             false,
-            None,
+            Some("sys-shutdown".to_string()),
         ),
         LauncherItem::new(
             "Suspend / Sleep".to_string(),
@@ -32,7 +32,7 @@ pub fn get_system_actions() -> Vec<LauncherItem> {
             ItemType::System,
             Some("Put computer into low-power sleep state".to_string()),
             false,
-            None,
+            Some("sys-suspend".to_string()),
         ),
         LauncherItem::new(
             "Log Out".to_string(),
@@ -40,7 +40,7 @@ pub fn get_system_actions() -> Vec<LauncherItem> {
             ItemType::System,
             Some("End the current user session".to_string()),
             false,
-            None,
+            Some("sys-logout".to_string()),
         ),
     ]
 }

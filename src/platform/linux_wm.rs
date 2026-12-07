@@ -31,11 +31,10 @@ pub(crate) fn sway_ipc_query(socket: &str, request_type: u32) -> Option<serde_js
 }
 
 fn check_node_focused(val: &serde_json::Value) -> bool {
+    let current_pid = i64::from(std::process::id());
     if val.get("focused").and_then(|v| v.as_bool()).unwrap_or(false) {
-        if let Some(app_id) = val.get("app_id").and_then(|v| v.as_str()) {
-            return app_id == "tiarun";
-        }
-        return false;
+        return val.get("app_id").and_then(|v| v.as_str()) == Some("tiarun")
+            && val.get("pid").and_then(|v| v.as_i64()) == Some(current_pid);
     }
     if let Some(nodes) = val.get("nodes").and_then(|v| v.as_array()) {
         for n in nodes {
@@ -55,7 +54,10 @@ fn check_node_focused(val: &serde_json::Value) -> bool {
 }
 
 fn sway_launcher_node(node: &serde_json::Value) -> Option<&serde_json::Value> {
-    if node["app_id"].as_str() == Some("tiarun") {
+    let current_pid = i64::from(std::process::id());
+    if node["app_id"].as_str() == Some("tiarun")
+        && node["pid"].as_i64() == Some(current_pid)
+    {
         return Some(node);
     }
     ["nodes", "floating_nodes"]
@@ -67,20 +69,16 @@ fn sway_launcher_node(node: &serde_json::Value) -> Option<&serde_json::Value> {
 
 pub(crate) fn is_launcher_focused(ui: &AppWindow) -> bool {
     // 1. If running under Hyprland, query Hyprland IPC in <0.05ms
-    if let (Ok(runtime_dir), Ok(sig)) = (std::env::var("XDG_RUNTIME_DIR"), std::env::var("HYPRLAND_INSTANCE_SIGNATURE")) {
-        let sock_path = PathBuf::from(runtime_dir).join("hypr").join(sig).join(".socket.sock");
-        if let Ok(mut stream) = UnixStream::connect(&sock_path) {
-            let _ = stream.set_read_timeout(Some(Duration::from_millis(50)));
-            let _ = stream.set_write_timeout(Some(Duration::from_millis(50)));
-            if stream.write_all(b"j/activewindow").is_ok() {
-                let mut buf = [0u8; 1024];
-                if let Ok(n) = stream.read(&mut buf) {
-                    if let Ok(s) = std::str::from_utf8(&buf[..n]) {
-                        return s.contains("\"class\": \"tiarun\"");
-                    }
-                }
-            }
-        }
+    if query_hyprland_ipc("j/activewindow").is_some_and(|json_str| {
+        let current_pid = i64::from(std::process::id());
+        serde_json::from_str::<serde_json::Value>(&json_str).is_ok_and(|v| {
+            v["class"].as_str() == Some("tiarun") && v["pid"].as_i64() == Some(current_pid)
+        })
+    }) {
+        return true;
+    }
+    if std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some() {
+        return false;
     }
 
     // 2. If running under Sway, query Sway IPC tree directly (<0.6ms)
@@ -175,14 +173,14 @@ pub(crate) fn apply_x11_skip_taskbar(winit_window: &i_slint_backend_winit::winit
 }
 
 pub(crate) fn focus_wm_window() {
-    if let (Ok(runtime_dir), Ok(sig)) = (std::env::var("XDG_RUNTIME_DIR"), std::env::var("HYPRLAND_INSTANCE_SIGNATURE")) {
-        let sock_path = PathBuf::from(runtime_dir).join("hypr").join(sig).join(".socket.sock");
-        if let Ok(mut stream) = UnixStream::connect(&sock_path) {
-            let _ = stream.set_write_timeout(Some(Duration::from_millis(50)));
-            let _ = stream.write_all(b"dispatch focuswindow title:^TiaRun$");
+    if std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some() {
+        if let Some(addr) = hyprland_launcher_address() {
+            send_hyprland_ipc_command(&format!("dispatch focuswindow address:{addr}"));
+        } else {
+            send_hyprland_ipc_command("dispatch focuswindow title:^TiaRun$");
         }
     }
-    send_sway_ipc_command("[app_id=\"tiarun\"] focus");
+    send_sway_ipc_command(&format!("[app_id=\"tiarun\" pid={}] focus", std::process::id()));
 }
 
 pub(crate) fn query_hyprland_ipc(cmd: &str) -> Option<String> {
@@ -230,20 +228,34 @@ pub(crate) fn place_hyprland_launcher(ui: &AppWindow) -> Option<()> {
     let x = mon_x + (mon_w - width).max(0) / 2;
     let y = mon_y + mon_h * 15 / 100;
 
-    send_hyprland_ipc_command(&format!(
-        "dispatch movewindowpixel exact {} {},title:^(TiaRun)$",
-        x, y
-    ));
+    if let Some(addr) = hyprland_launcher_address() {
+        send_hyprland_ipc_command(&format!("dispatch movewindowpixel exact {x} {y},address:{addr}"));
+    } else {
+        send_hyprland_ipc_command(&format!("dispatch movewindowpixel exact {x} {y},title:^(TiaRun)$"));
+    }
     Some(())
 }
 
 static HYPR_PLACE_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-fn hyprland_launcher_geometry() -> Option<(i64, i64, i64, i64)> {
+fn hyprland_launcher_client() -> Option<serde_json::Value> {
     let json_str = query_hyprland_ipc("j/clients")?;
     let val: serde_json::Value = serde_json::from_str(&json_str).ok()?;
-    let c = val.as_array()?.iter().find(|c| c["class"].as_str() == Some("tiarun"))?;
+    let current_pid = i64::from(std::process::id());
+    val.as_array()?
+        .iter()
+        .find(|c| c["class"].as_str() == Some("tiarun") && c["pid"].as_i64() == Some(current_pid))
+        .cloned()
+}
+
+fn hyprland_launcher_address() -> Option<String> {
+    hyprland_launcher_client()?["address"].as_str().map(str::to_string)
+}
+
+fn hyprland_launcher_geometry() -> Option<(String, i64, i64, i64, i64)> {
+    let c = hyprland_launcher_client()?;
     Some((
+        c["address"].as_str()?.to_string(),
         c["at"][0].as_i64()?,
         c["at"][1].as_i64()?,
         c["size"][0].as_i64()?,
@@ -278,10 +290,10 @@ fn reanchor_hyprland_launcher(ui: slint::Weak<AppWindow>, token: u64, deadline: 
         let x = mon_x + (mon_w - w).max(0) / 2;
         let y = mon_y + mon_h * 15 / 100;
         let mut stable = stable;
-        if let Some((cx, cy, cw, ch)) = hyprland_launcher_geometry() {
+        if let Some((addr, cx, cy, cw, ch)) = hyprland_launcher_geometry() {
             if (cx, cy) != (x, y) {
                 send_hyprland_ipc_command(&format!(
-                    "dispatch movewindowpixel exact {x} {y},class:^(tiarun)$"
+                    "dispatch movewindowpixel exact {x} {y},address:{addr}"
                 ));
                 stable = 0;
             } else if (cw, ch) == (w, h) {
