@@ -4,7 +4,7 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 
 ## Project
 
-`tiarun` (TiaRun) is a cross-platform (Linux + Windows) desktop app launcher written in Rust, using the [Slint](https://slint.dev) UI toolkit with the FemtoVG/OpenGL renderer (software renderer fallback on Windows). It provides an instant search overlay for applications, files/folders, inline calculator/unit converter, window switching, and clipboard history. The core design goal is sub-5ms toggle latency via a persistent single-instance daemon.
+`tiarun` (TiaRun) is a cross-platform (Linux + Windows) desktop app launcher written in Rust, using the [Slint](https://slint.dev) UI toolkit with the Skia renderer on Linux (FemtoVG/OpenGL on Windows), falling back to FemtoVG then software. It provides an instant search overlay for applications, files/folders, inline calculator/unit converter, window switching, and clipboard history. The core design goal is sub-5ms toggle latency via a persistent single-instance daemon.
 
 ## Build & Test Commands
 
@@ -25,7 +25,7 @@ xvfb-run cargo test test_search_and_icon_performance
 cargo run --release
 ```
 
-Linux build dependencies (Debian/Ubuntu): `libxkbcommon-dev libfontconfig1-dev libwayland-dev libegl1-mesa-dev libgl1-mesa-dev libx11-dev`.
+Linux build dependencies (Debian/Ubuntu): `libxkbcommon-dev libfontconfig1-dev libfreetype-dev libwayland-dev libegl1-mesa-dev libgl1-mesa-dev libx11-dev`.
 
 Almost all unit tests live inline as a `#[cfg(test)] mod tests` block at the bottom of [src/launcher.rs](src/launcher.rs) and exercise `LauncherEngine::search()` end-to-end across every search mode (apps, files, calculator, windows, clipboard, plugins, theme). When changing ranking/matching behavior, that's the block to check and extend.
 

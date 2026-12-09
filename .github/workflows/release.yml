@@ -20,7 +20,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-dev libfontconfig1-dev libwayland-dev libegl1-mesa-dev libgl1-mesa-dev libx11-dev libx11-xcb-dev xvfb
+          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-dev libfontconfig1-dev libfreetype-dev libwayland-dev libegl1-mesa-dev libgl1-mesa-dev libx11-dev libx11-xcb-dev xvfb
 
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -70,7 +70,7 @@ jobs:
           Section: utils
           Priority: optional
           Architecture: amd64
-          Depends: ${SHLIBS_DEPS:+${SHLIBS_DEPS}, }libxkbcommon0, libxkbcommon-x11-0, libfontconfig1, libwayland-client0, libegl1, libgl1, libx11-6, libx11-xcb1
+          Depends: ${SHLIBS_DEPS:+${SHLIBS_DEPS}, }libxkbcommon0, libxkbcommon-x11-0, libfontconfig1, libfreetype6, libwayland-client0, libegl1, libgl1, libx11-6, libx11-xcb1
           Recommends: wl-clipboard
           Maintainer: Hieu Nguyen <work.hieunguyen@gmail.com>
           Description: Think. Search. Run. - High-performance desktop launcher in Rust (<5ms)

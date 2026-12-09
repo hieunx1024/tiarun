@@ -32,7 +32,7 @@ install_runtime_deps() {
   fi
 
   if command -v apt-get >/dev/null 2>&1; then
-    local pkgs=(libxkbcommon0 libxkbcommon-x11-0 libfontconfig1 libwayland-client0 libegl1 libgl1 libx11-6 libx11-xcb1)
+    local pkgs=(libxkbcommon0 libxkbcommon-x11-0 libfontconfig1 libfreetype6 libwayland-client0 libegl1 libgl1 libx11-6 libx11-xcb1)
     if [ -n "${WAYLAND_DISPLAY:-}" ] || [ "${XDG_SESSION_TYPE:-}" = "wayland" ]; then
       pkgs+=(wl-clipboard)
     fi

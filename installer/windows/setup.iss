@@ -49,10 +49,14 @@ Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
 ; Desktop
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\tiarun.ico"; WorkingDir: "{app}"; Tasks: desktopicon; HotKey: "Ctrl+Alt+Space"
 
-; Startup
-Name: "{userstartup}\TiaRun"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\tiarun.ico"; WorkingDir: "{app}"; Tasks: startupicon
+[InstallDelete]
+; Older installers added a Startup-folder shortcut (without --daemon); autostart now
+; lives only in the HKCU Run key below, the same entry the app's own setting manages.
+Type: files; Name: "{userstartup}\TiaRun.lnk"
 
 [Registry]
+; Autostart as a hidden, pre-warmed daemon (same value config.rs set_autostart writes)
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "tiarun"; ValueData: """{app}\{#MyAppExeName}"" --daemon"; Flags: uninsdeletevalue; Tasks: startupicon
 ; Add install folder to User PATH
 Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Check: NeedsAddPath(ExpandConstant('{app}'))
 

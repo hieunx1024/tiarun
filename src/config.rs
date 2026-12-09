@@ -472,15 +472,14 @@ pub fn is_autostart_enabled() -> bool {
             }
         }
 
-        // 2. Legacy fallback check: Startup folder .bat
+        // 2. Legacy fallback check: Startup folder .bat / old installer shortcut
         if let Some(mut path) = dirs::config_dir() {
             path.push("Microsoft");
             path.push("Windows");
             path.push("Start Menu");
             path.push("Programs");
             path.push("Startup");
-            path.push("tiarun.bat");
-            if path.exists() {
+            if path.join("tiarun.bat").exists() || path.join("TiaRun.lnk").exists() {
                 return true;
             }
         }
@@ -614,7 +613,9 @@ pub fn set_autostart(enabled: bool) -> Result<(), std::io::Error> {
             HKEY_CURRENT_USER, KEY_WRITE, REG_SZ,
         };
 
-        // 1. Clean up legacy .bat file if it exists
+        // 1. Clean up legacy Startup-folder entries: the old .bat file and the shortcut
+        // older installers created (it lacked --daemon, so it popped the window at login
+        // and duplicated the Run key below). Autostart lives only in the Run key now.
         if let Some(mut path) = dirs::config_dir() {
             path.push("Microsoft");
             path.push("Windows");
@@ -622,6 +623,7 @@ pub fn set_autostart(enabled: bool) -> Result<(), std::io::Error> {
             path.push("Programs");
             path.push("Startup");
             let _ = fs::remove_file(path.join("tiarun.bat"));
+            let _ = fs::remove_file(path.join("TiaRun.lnk"));
         }
 
         let subkey: Vec<u16> = "Software\\Microsoft\\Windows\\CurrentVersion\\Run\0"

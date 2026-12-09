@@ -1679,6 +1679,7 @@ dependencies = [
  "i-slint-common",
  "i-slint-core",
  "i-slint-renderer-femtovg",
+ "i-slint-renderer-skia",
  "input",
  "memmap2",
  "nix",
@@ -3983,6 +3984,7 @@ checksum = "aac18da81ebbf05109ab275b157c22a653bb3c12cf884450179942f81bcbf6c3"
 dependencies = [
  "as-raw-xcb-connection",
  "bytemuck",
+ "drm",
  "fastrand",
  "js-sys",
  "memmap2",
@@ -4200,7 +4202,7 @@ dependencies = [
 
 [[package]]
 name = "tiarun"
-version = "1.3.2"
+version = "1.3.3"
 dependencies = [
  "arboard",
  "dirs",

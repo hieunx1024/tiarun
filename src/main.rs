@@ -194,8 +194,8 @@ fn bind_daemon_listener() -> Option<UnixListener> {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // Allow Slint's default GPU renderer (FemtoVG) on all platforms including Windows,
-    // with winit's built-in automatic fallback to software rendering if GL init fails.
+    // Slint's default renderer is Skia on Linux (crisper text) and FemtoVG on Windows,
+    // with winit's built-in automatic fallback (Skia -> FemtoVG -> software) if init fails.
     // Users can still override via `SLINT_BACKEND` (e.g. `winit-software`).
     let args: Vec<String> = std::env::args().collect();
     if args.iter().any(|a| a == "--version" || a == "-v") {

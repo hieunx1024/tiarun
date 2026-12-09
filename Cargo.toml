@@ -1,6 +1,6 @@
 [package]
 name = "tiarun"
-version = "1.3.2"
+version = "1.3.3"
 edition = "2024"
 authors = ["Hieu Nguyen <work.hieunguyen@gmail.com>"]
 description = "A minimalist, high-performance desktop app & file launcher in Rust (<5ms)"
@@ -46,6 +46,9 @@ md5 = "0.8.1"
 url = "2.5.8"
 
 [target.'cfg(target_os = "linux")'.dependencies]
+# Skia renders text with hinting/subpixel AA (FemtoVG looks jagged at 1x scale) and,
+# once enabled, becomes Slint's default renderer, falling back to FemtoVG -> software.
+slint = { version = "=1.9.2", default-features = false, features = ["renderer-skia"] }
 libc = "0.2"
 x11rb = { version = "0.13", features = ["allow-unsafe-code"], optional = true }
 wayland-client = { version = "0.31", optional = true }
@@ -82,7 +85,7 @@ Supports Wayland, X11, and Windows with native system icons, smart fuzzy search,
 Vietnamese accent normalization, inline calculator, and configurable paths."""
 section = "utils"
 priority = "optional"
-depends = "$auto, libxkbcommon0, libxkbcommon-x11-0, libfontconfig1, libwayland-client0, libegl1, libgl1, libx11-6, libx11-xcb1"
+depends = "$auto, libxkbcommon0, libxkbcommon-x11-0, libfontconfig1, libfreetype6, libwayland-client0, libegl1, libgl1, libx11-6, libx11-xcb1"
 recommends = "wl-clipboard"
 assets = [
     ["target/release/tiarun", "usr/bin/tiarun", "755"],

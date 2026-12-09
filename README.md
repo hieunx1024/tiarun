@@ -109,7 +109,7 @@ Install the stable Rust toolchain. On Debian or Ubuntu, install the Linux build 
 
 ```sh
 sudo apt install build-essential pkg-config libxkbcommon-dev libxkbcommon-x11-dev \
-  libfontconfig1-dev libwayland-dev libegl1-mesa-dev libgl1-mesa-dev libx11-dev libx11-xcb-dev
+  libfontconfig1-dev libfreetype-dev libwayland-dev libegl1-mesa-dev libgl1-mesa-dev libx11-dev libx11-xcb-dev
 ```
 
 ```sh
